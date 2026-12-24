@@ -63,6 +63,7 @@ const FX = {
   hoop() { bell(1047, 0, .3); bell(1568, .08, .5); },
   touch() { hiss(0, .22, 260, .7); tone(90, 0, .16, { vol: .35, to: 50 }); },
   crash() { hiss(0, .5, 500, .9, .5); hiss(.12, .3, 1700, .5); tone(120, 0, .4, { type: 'square', vol: .2, to: 35 }); tone(420, .5, .5, { vol: .12, to: 180 }); },
+  fire() { hiss(0, .3, 420, .16, .5); for (let i = 0; i < 3; i++) hiss(Math.random() * .25, .03, 1500 + Math.random() * 2500, .4); },
   land() { [523, 659, 784].forEach((f, i) => bell(f, i * .13, .5)); },
   pop() { tone(420, 0, .1, { vol: .28, to: 880 }); },
   no() { tone(180, 0, .16, { type: 'square', vol: .1, to: 140 }); },

@@ -315,6 +315,45 @@ export function createFlight({ onCall, onFire }) {
     }
     leaves.instanceMatrix.needsUpdate = true;
   }
+  /* ---------- požár letiště po havárii (podle skutečné události) ---------- */
+  const FLAMES = 34, SMOKE = 16, BURN = 16;
+  const instanced = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.frustumCulled = false; o.visible = false; scene.add(o); return o; };
+  const flames = instanced(new T.ConeGeometry(.55, 1.7, 6).translate(0, .85, 0), new T.MeshBasicMaterial({ color: '#fff' }), FLAMES);
+  const smoke = instanced(new T.IcosahedronGeometry(1, 1), new T.MeshBasicMaterial({ color: '#4a4f55', transparent: true, opacity: .38, depthWrite: false }), SMOKE);
+  { const c = new T.Color(); for (let i = 0; i < FLAMES; i++) flames.setColorAt(i, c.set(['#ff5a1f', '#ffc81f', '#ff8a1f'][i % 3])); }
+  const scorches = Array.from({ length: 6 }, () => {
+    const o = mesh(new T.CircleGeometry(1, 18), new T.MeshBasicMaterial({ color: '#1d1a14', transparent: true, opacity: .8, depthWrite: false }), 0, .055, 0);
+    o.rotation.x = -Math.PI / 2; o.visible = false; scene.add(o);
+    return o;
+  });
+  const blaze = { age: 99, x: 0, z: 0, n: 0, snd: 0, spot: scorches[0] };
+  function ignite(x, z) {
+    const dx = x - HANGAR.x, dz = z - HANGAR.z, d = Math.hypot(dx, dz) || 1;
+    if (d < 17) { x = HANGAR.x + dx / d * 17; z = HANGAR.z + dz / d * 17; }   // hangár s nástěnkou nehoří
+    Object.assign(blaze, { age: 0, x, z, snd: 0, spot: scorches[blaze.n++ % scorches.length] });
+    blaze.spot.position.set(x, .055 + (blaze.n % 6) * .002, z);
+    blaze.spot.visible = true;
+  }
+  function burn(dt) {
+    blaze.age += dt;
+    const a = blaze.age, live = a < BURN, t = performance.now() / 1000;
+    flames.visible = smoke.visible = live;
+    if (!live) return;
+    const wide = 1 + 5 * Math.min(1, a / 5), power = Math.min(1, a * 2.5) * Math.min(1, (BURN - a) / 5);
+    blaze.spot.scale.setScalar(wide + .8);
+    for (let i = 0; i < FLAMES; i++) {
+      const r = Math.sqrt((i + .5) / FLAMES), an = i * 2.4, k = power * (1.25 - r * .6) * (.75 + .4 * Math.sin(t * (9 + i % 5) + i * 1.7));
+      lq.setFromEuler(le.set(Math.sin(t * 5 + i) * .18, an, Math.cos(t * 4 + i) * .18));
+      flames.setMatrixAt(i, lm.compose(lp.set(blaze.x + Math.cos(an) * r * wide, 0, blaze.z + Math.sin(an) * r * wide), lq, fs.set(k, k * 1.25, k)));
+    }
+    for (let i = 0; i < SMOKE; i++) {
+      const u = (i / SMOKE + t * .16) % 1, k = power * (.5 + u * 2.6);
+      smoke.setMatrixAt(i, lm.compose(lp.set(blaze.x + Math.sin(i * 5 + t * .5) * (1 + u * 2) + u * 5, 1.5 + u * 15, blaze.z + Math.cos(i * 3) * 2), lq.identity(), fs.set(k, k, k)));
+    }
+    flames.instanceMatrix.needsUpdate = smoke.instanceMatrix.needsUpdate = true;
+    if (a < 6 && (blaze.snd -= dt) <= 0) { sound.play('fire'); blaze.snd = .28; }
+  }
+  const fs = new T.Vector3();
   function liftAt(x, z) {
     let l = 0;
     if (kind === 'glider') for (const [a, b] of THERMALS) l = Math.max(l, 3.6 * (1 - (Math.hypot(x - a, z - b) / TH_R) ** 2));
@@ -664,12 +703,13 @@ export function createFlight({ onCall, onFire }) {
 
   function crash(why) {
     s.why = why;
-    s.mode = 'crash'; s.wait = 2.6; s.y = Math.max(s.y, .5);
+    s.mode = 'crash'; s.wait = 3.6; s.y = Math.max(s.y, .5);
     $('#phone').hidden = true;
     store.set({ crashes: store.get().crashes + 1 });
-    say(why === 'signál' ? 'Našel ho houbař. Lepidlo máme.' : 'Nic, co by nespravilo lepidlo.', 3);
+    if (why !== 'signál') ignite(s.x, s.z);
+    say(why === 'signál' ? 'Našel ho houbař. Lepidlo máme.' : 'Letiště zase hoří! Nic, co by nespravilo lepidlo.', 3.8);
     sound.play('crash');
-    hint('Lepím…');
+    hint(why === 'signál' ? 'Lepím…' : 'Hasím a lepím…');
     $('#tx').className = '';
     navigator.vibrate?.(80);
     s.bits = plane.parts.map(() => ({ v: new T.Vector3(1 + Math.random() * 4, 4 + Math.random() * 4, Math.random() * 6 - 3), w: new T.Vector3(Math.random() * 8 - 4, Math.random() * 8 - 4, Math.random() * 8 - 4) }));
@@ -756,6 +796,7 @@ export function createFlight({ onCall, onFire }) {
       plane.prop.rotation.x += dt * (s.mode === 'crash' ? 0 : 6 + input.thr * 60);
       plane.blade.visible = input.thr < .5;
     }
+    burn(dt);
     if (thermal.visible) swirl(performance.now() / 1000);
     if (s.mode === 'crash' || s.mode === 'done' || paused) sound.quiet();
     else sound.engine(input.thr, s.v, Math.hypot(s.x, s.y, s.z), kind === 'glider', M.tone);
