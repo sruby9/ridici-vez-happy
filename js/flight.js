@@ -19,6 +19,13 @@ const MODELS = {
   acro: { name: 'Akrobat', gear: .72, v0: 9.6, vg: 11.5, turn: 1.9, climb: 10, sink: 3.6, up: 8.6, T: 15, c: .031, vt: 9.2, roll: 4.2, k: 4.6, calm: 0, tone: 1.45 },
   glider: { name: 'Větroň', gear: .42, v0: 8, vg: 1, turn: 1.25, climb: 0, sink: 2.8, up: 7, T: 0, c: .011, vt: 7.6, roll: 1.8, k: 2, calm: .35, tone: 1 },
 };
+// Soutěž větroňů zjednodušeně podle F3J: bod za vteřinu do limitu, za přetažení bod dolů, k tomu body za přesnost
+const TASK = 120;
+const clock = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+export function gliderScore(time, dist) {
+  const t = Math.floor(time), air = Math.max(0, t <= TASK ? t : 2 * TASK - t), spot = Math.max(0, 100 - 5 * Math.floor(dist));
+  return { air, spot, sum: air + spot };
+}
 const THERMALS = [[32, -40], [-36, -34], [32, 30]], TH_R = 12;
 const FENCE = 68;            // odtud se letadlo samo vrací
 const HOME_R = 40;           // poloměr kroužení kolem pilota
@@ -392,7 +399,7 @@ export function createFlight({ onCall, onFire }) {
     thermal.visible = kind === 'glider';
     $('#thrName').textContent = kind === 'glider' ? 'Naviják a brzdy' : 'Plyn';
     Object.assign(s, {
-      free: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
+      free: false, glide: 0, call1: false, call2: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
       mode: 'ground', x: -20, y: GEAR, z: RUNWAY_Z, psi: 0, v: 0, vy: 0, turn: 0, pitch: 0,
       air: 0, climbTo: 0, appDir: 0, side: 0, touch: null, wait: 0, got: 0, usedStick: false,
       callLeft: 0, t: 0, warned: 0, bits: null,
@@ -579,7 +586,7 @@ export function createFlight({ onCall, onFire }) {
     } else {
       vy = glider ? -.7 - (1 - input.thr) * 1.4 + (input.y > 0 ? input.y * .35 : input.y * 4) + liftAt(s.x, s.z) : input.y * M.climb;
       if (s.climbTo && h < s.climbTo) vy = glider ? 9 : 3.6;
-      else { if (glider && s.climbTo) say('Naviják tě pustil. Najdi listí'); s.climbTo = 0; }
+      else { if (glider && s.climbTo) say(nbsp('Čas běží! Leť 2 minuty a tref křížek'), 3.6); s.climbTo = 0; }
       if (!glider && input.thr < .35 && !s.climbTo) vy -= (.35 - input.thr) * 6;
       if (h < 3 && input.y > -.75) vy = Math.max(vy, -.5 * h);
     }
@@ -691,7 +698,7 @@ export function createFlight({ onCall, onFire }) {
     if (Math.hypot(s.x, s.z) > 100 || Math.hypot(s.x - HANGAR.x, s.z - HANGAR.z) < HANGAR.r - 2) return crash('pojíždění');
     const manual = hard && kind !== 'glider';
     if (go && (manual ? s.v > M.vt && (input.y < -.2 || s.v > M.vt * 1.4) : s.v > M.up)) {
-      s.mode = 'air'; s.air = 0; s.climbTo = kind === 'glider' ? 28 : 9; s.vy = 1.5;
+      s.mode = 'air'; s.air = 0; s.glide = 0; s.call1 = s.call2 = false; s.climbTo = kind === 'glider' ? 28 : 9; s.vy = 1.5;
       if (manual) { s.climbTo = 0; s.y += .05; goFree(); } s.touch = null; s.appDir = 0;
       s.t = 0;
       say('Letíš!', 1.6);
@@ -704,7 +711,8 @@ export function createFlight({ onCall, onFire }) {
     s.mode = 'done';
     $('#phone').hidden = true;
     const { sink, dist, off } = s.touch, soft = sink < 1, near = !off && dist < 14;
-    const stars = 1 + (soft ? 1 : 0) + (near ? 1 : 0), d = store.get();
+    const d = store.get(), pts = kind === 'glider' ? gliderScore(s.glide, dist) : null;
+    const stars = pts ? 1 + (pts.sum >= 110) + (pts.sum >= 175) : 1 + (soft ? 1 : 0) + (near ? 1 : 0);
     store.set({ flights: d.flights + 1, bestDist: off ? d.bestDist : Math.min(d.bestDist ?? 1e9, dist), bestStars: Math.max(stars, d.bestStars) });
     const box = $('#flightEnd');
     const star = (f) => `<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.6L46 18 34.500 28.600 38 44 24 36 10 44l3.500-15.400L2 18l15.400-1.400z" fill="${f ? '#ffc81f' : '#e0d8c6'}" stroke="${f ? '#d99a10' : '#c9bfa8'}" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
@@ -713,6 +721,13 @@ export function createFlight({ onCall, onFire }) {
     const where = off ? 'Dráha je kousek vedle, louka to nevadí.' : `Od křížku ${Math.round(dist)} m.`;
     const tip = stars === 3 ? 'Firma mezitím přežila.' : !soft ? 'Těsně nad zemí zkus páku lehce k\u00a0sobě.' : 'Křížek je uprostřed dráhy.';
     box.querySelector('p').textContent = `${where} ${tip}`;
+    if (pts) {
+      const n = pts.sum, best = n > d.bestGlider;
+      if (best) store.set({ bestGlider: n });
+      box.querySelector('h2').textContent = `${n} ${n === 1 ? 'bod' : n > 1 && n < 5 ? 'body' : 'bodů'} z\u00a0${TASK + 100}`;
+      box.querySelector('p').textContent = `Čas ${clock(s.glide)} = ${pts.air}\u00a0b. Křížek ${Math.floor(dist)}\u00a0m = ${pts.spot}\u00a0b. `
+        + (best ? 'Nový rekord!' : `Rekord: ${d.bestGlider}\u00a0b.`);
+    }
     $('#surprise').hidden = store.get().board;   // dokud nástěnku neviděl
     const pr = progress(SKY, store.get().flights), rk = box.querySelector('.rank');
     rk.textContent = pr.text;
@@ -850,7 +865,7 @@ export function createFlight({ onCall, onFire }) {
     cam.updateProjectionMatrix();
     renderer.render(scene, cam);
     radar();
-    const alt = s.mode === 'air' ? `${Math.max(0, Math.round(s.y - GEAR))} m` : '';
+    const alt = s.mode === 'air' ? `${Math.max(0, Math.round(s.y - GEAR))} m${kind === 'glider' && !s.climbTo ? `\n${clock(s.glide)}` : ''}` : '';
     if ($('#alt').textContent !== alt) $('#alt').textContent = alt;
   }
 
@@ -880,6 +895,11 @@ export function createFlight({ onCall, onFire }) {
     if (s.mode === 'air') s.free ? flyFree(dt) : fly(dt);
     else if (s.mode === 'ground') roll(dt);
     else if (s.mode === 'crash') tumble(dt);
+    if (kind === 'glider' && s.mode === 'air' && !s.climbTo) {
+      s.glide += dt;
+      if (!s.call1 && s.glide > TASK - 25) { s.call1 = true; if (input.thr >= .15) say(nbsp('Zbývá 25 s. Páčku dolů a na křížek'), 4); }
+      if (!s.call2 && s.glide > TASK) { s.call2 = true; say('Dvě minuty! Teď už se body odečítají', 3); }
+    }
     phone(dt);
     if (kind === 'glider' && s.mode === 'air' && !s.climbTo && s.vy > .6 && (s.beep -= dt) <= 0) { sound.vario(s.vy); s.beep = clamp(.75 - s.vy * .15, .22, .7); }
     if (sayT > 0 && (sayT -= dt) <= 0) say('');

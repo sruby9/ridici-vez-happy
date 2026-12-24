@@ -1,7 +1,7 @@
 // Postup v localStorage. Když není dostupný (soukromý režim), žije jen v paměti.
 const KEY = 'ridici-vez-1';
 const blank = () => ({
-  gift: false, board: false, refused: 0, sister: false, muted: false, model: 'trainer', mode: 'easy', color: 'green',
+  gift: false, board: false, refused: 0, bestGlider: 0, sister: false, muted: false, model: 'trainer', mode: 'easy', color: 'green',
   flights: 0, bestDist: null, bestStars: 0, rings: 0, crashes: 0,
   saves: 0, bestCalm: 0,
 });
