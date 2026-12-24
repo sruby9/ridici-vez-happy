@@ -12,6 +12,7 @@ Adresa s `#darek` na konci ukáže dárek znovu zabalený.
 - `js/app.js`: dárek a hlavní obrazovka
 - `js/flight.js`: létání (Three.js)
 - `js/combat.js`: souboj stíhaček se stuhami
+- `js/candy.js`: Den dětí, bonbony z letadla
 - `js/fire.js`: hašení průšvihů
 - `js/ranks.js`: hodnosti
 - `js/sound.js`: zvuky skládané v prohlížeči

@@ -159,6 +159,7 @@ function drawPicker() {
   for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-checked', b.dataset.mode === s.mode);
   $('#gliderText').textContent = s.bestGlider ? `Rekord ${s.bestGlider}\u00a0b.` : '2\u00a0minuty a\u00a0křížek.';
   $('#aceText').textContent = s.bestAce != null ? `Rekord ${s.bestAce}\u00a0b.` : 'Ustřihni jim stuhy.';
+  $('#candyText').textContent = s.bestCandy ? `Rekord ${s.bestCandy}\u00a0bonbonů z\u00a060.` : 'Vysyp dětem bonbony z\u00a0letadla.';
   $('#modeText').textContent = MODE_TEXT[s.mode];
 }
 function openPicker() { drawPicker(); $('#picker').hidden = false; }

@@ -2,6 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import { sound } from './sound.js';
 import { SKY, progress } from './ranks.js';
 import { createCombat, combatScore, ROUND } from './combat.js';
+import { createCandy, TOTAL, ZONE } from './candy.js';
 import { store } from './store.js';
 import { DEPTS, TROUBLES, SISTER, STINK, nbsp } from './texts.js';
 
@@ -19,6 +20,7 @@ const MODELS = {
   trainer: { name: 'Hornoplošník', gear: .72, v0: 8.6, vg: 7.5, turn: 1.15, climb: 6, sink: 3.2, up: 7.6, T: 6, c: .021, vt: 8.5, roll: 2.1, k: 2.6, calm: .5, tone: 1 },
   acro: { name: 'Akrobat', gear: .72, v0: 9.6, vg: 11.5, turn: 1.9, climb: 10, sink: 3.6, up: 8.6, T: 15, c: .031, vt: 9.2, roll: 4.2, k: 4.6, calm: 0, tone: 1.45 },
   fighter: { name: 'Stíhačka', gear: .72, v0: 9.5, vg: 6.5, turn: 1.75, climb: 8, sink: 3.4, up: 8.4, T: 12, c: .03, vt: 9, roll: 3.4, k: 3.8, calm: .15, tone: .8 },
+  candy: { name: 'Den dětí', gear: .72, v0: 8.6, vg: 5, turn: 1.35, climb: 6, sink: 3.2, up: 7.6, T: 6, c: .021, vt: 8.5, roll: 2.1, k: 2.6, calm: .5, tone: 1 },
   glider: { name: 'Větroň', gear: .42, v0: 8, vg: 1, turn: 1.25, climb: 0, sink: 2.8, up: 7, T: 0, c: .011, vt: 7.6, roll: 1.8, k: 2, calm: .35, tone: 1 },
 };
 // Soutěž větroňů zjednodušeně podle F3J: bod za vteřinu do limitu, za přetažení bod dolů, k tomu body za přesnost
@@ -228,7 +230,7 @@ function buildFighter(color = '#5d7148', nose = '#ffc81f', mine = true) {
   const inner = new T.Group(); inner.add(root);
   return { group: inner, prop, blade, parts: [body, legs, wing, tail] };
 }
-const BUILD = { trainer: buildTrainer, acro: buildAcro, glider: buildGlider, fighter: buildFighter };
+const BUILD = { trainer: buildTrainer, acro: buildAcro, glider: buildGlider, fighter: buildFighter, candy: buildTrainer };
 
 /* ---------- krajina ---------- */
 function buildWorld(scene) {
@@ -425,6 +427,7 @@ export function createFlight({ onCall, onFire }) {
     return { m, got: false, fade: 0 };
   });
 
+  let candy = null;
   let combat = null;                 // vznikne až s první stíhačkou
   const input = { thr: 0, x: 0, y: 0 };
   const s = {};                      // stav letadla
@@ -435,15 +438,20 @@ export function createFlight({ onCall, onFire }) {
   const look = new T.Vector3();
   let fov = 45;
 
+  const front = () => kind === 'fighter' || kind === 'candy';   // létá se jen před pilotem
+  const overKids = (m = 4) => kind === 'candy' && Math.hypot(s.x - ZONE.x, s.z - ZONE.z) < ZONE.r + m;
   function reset() {
     usePlane(store.get().model);
     hard = store.get().mode === 'hard';
     thermal.visible = kind === 'glider';
     if (kind === 'fighter' && !combat) combat = createCombat(scene, buildFighter);
     combat?.show(kind === 'fighter');
+    if (kind === 'candy' && !candy) candy = createCandy(scene, sign('DEN DĚTÍ', 1024, 190, 170, '#ffffff'));
+    candy?.show(kind === 'candy');
+    $('#drop').hidden = true;
     $('#thrName').textContent = kind === 'glider' ? 'Naviják a brzdy' : 'Plyn';
     Object.assign(s, {
-      free: false, idle: 0, cdir: 0, back: false, glide: 0, call1: false, call2: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
+      free: false, helped: 0, idle: 0, cdir: 0, back: false, glide: 0, call1: false, call2: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
       mode: 'ground', x: -20, y: GEAR, z: RUNWAY_Z, psi: 0, v: 0, vy: 0, turn: 0, pitch: 0,
       air: 0, climbTo: 0, appDir: 0, side: 0, touch: null, wait: 0, got: 0, usedStick: false,
       callLeft: 0, t: 0, warned: 0, bits: null,
@@ -452,7 +460,7 @@ export function createFlight({ onCall, onFire }) {
     setStick(0, 0);
     for (const p of plane.parts) { p.position.copy(p.userData.home); p.rotation.set(0, 0, 0); }
     plane.group.visible = true;
-    for (const r of rings) { r.got = false; r.fade = 0; r.m.visible = kind !== 'fighter'; r.m.scale.setScalar(1); r.m.material.opacity = 1; }
+    for (const r of rings) { r.got = false; r.fade = 0; r.m.visible = !front(); r.m.scale.setScalar(1); r.m.material.opacity = 1; }
     $('#phone').hidden = true;
     $('#alarm').hidden = true;
     paused = false;
@@ -461,6 +469,7 @@ export function createFlight({ onCall, onFire }) {
     say('');
     look.set(s.x, s.y, s.z);
     if (kind === 'fighter') combat.reset(s, say);
+    if (kind === 'candy') candy.reset(say);
   }
 
   /* ---------- hlášky ---------- */
@@ -518,6 +527,7 @@ export function createFlight({ onCall, onFire }) {
   addEventListener('keydown', onKey);
   addEventListener('keyup', onKey);
   addEventListener('blur', () => { keys.clear(); setStick(0, 0); });
+  $('#drop').addEventListener('pointerdown', (e) => { e.preventDefault(); if (candy?.drop(s)) navigator.vibrate?.(30); });
   $('#decline').addEventListener('click', () => { $('#phone').hidden = true; s.callLeft = 0; refuse('Odmítnuto. Ve věži to počká.'); });
   // Nezvednuté hovory se sčítají i mezi lety. Vynuluje je až hašení.
   function refuse(text) {
@@ -553,8 +563,8 @@ export function createFlight({ onCall, onFire }) {
   /* ---------- let: režim Začátečník ---------- */
   // Kam má letadlo mířit? Páka doleva = na obrazovce doleva, ať letí odkudkoli.
   function wantedHeading() {
-    // V souboji pomocník nepustí letadlo za bezpečnostní čáru.
-    if (kind === 'fighter' && s.y - GEAR > 1.5 && s.z + Math.sin(s.psi) * s.v * .75 > -12.5) return { a: Math.atan2(-14, (Math.cos(s.psi) < 0 ? -1 : 1) * 9), k: 1.35 };
+    // V souboji a na Den dětí pomocník nepustí letadlo za bezpečnostní čáru.
+    if (front() && s.y - GEAR > 1.5 && s.z + Math.sin(s.psi) * s.v * .75 > -12.5) return { a: Math.atan2(-14, (Math.cos(s.psi) < 0 ? -1 : 1) * 9), k: 1.35 };
     const dist = Math.hypot(s.x, s.z) || 1, rx = s.x / dist, rz = s.z / dist;
     // Hráčova páka má přednost, dokud letadlo není opravdu daleko.
     if (input.x ? dist > FENCE + 14 : dist > FENCE + (s.side === 9 ? -26 : 0)) {
@@ -563,14 +573,14 @@ export function createFlight({ onCall, onFire }) {
       return { a: Math.atan2(-28 - s.z, -s.x * .3 - s.x), k: 1 };
     }
     s.side = 0;
-    if (kind === 'fighter' && input.thr >= .15) {
+    if (front() && input.thr >= .15) {
       // Souboj: hráč volí vlevo/vpravo a výšku, na správnou vzdálenost navede pomocník.
       const th = Math.atan2(s.x, -s.z), rx = Math.sin(th), rz = -Math.cos(th);
       if (input.x && !s.back) s.cdir = Math.sign(input.x);
       if (!s.cdir) s.cdir = Math.sign(Math.cos(s.psi)) || 1;
       if (Math.abs(th) > 1.02 && Math.sign(th) === s.cdir) { s.cdir = -s.cdir; s.back = true; }   // u kraje se otočí samo
       if (Math.abs(th) < .8) s.back = false;
-      const q = combat.aim(s), R = clamp(q && s.idle < 2 ? Math.hypot(q.x, q.z) : 42, 24, 60), pull = clamp((R - dist) / 12, -1.1, 1.1);
+      const q = kind === 'fighter' && combat.aim(s), R = clamp(q && s.idle < 2 ? Math.hypot(q.x, q.z) : 42, 24, 60), pull = clamp((R - dist) / 12, -1.1, 1.1);
       return { a: Math.atan2(rx * s.cdir + rz * pull, -rz * s.cdir + rx * pull), k: 1 };
     }
     if (input.x) {
@@ -654,8 +664,10 @@ export function createFlight({ onCall, onFire }) {
     if (obstacle && h < 13 && input.y > -.75) vy = Math.max(vy, 5);
     const top = glider ? 54 : 34;
     if (h > top) vy = Math.min(vy, (top + 6 - h) * .6);
+    const kidsNear = overKids(14) && h < 9 && s.z < -23;   // nad dětmi nikdy nízko
+    if (kidsNear) vy = Math.max(vy, 5);
     if (hard && glider && !s.climbTo && s.air > .5) return goFree();   // naviják pustil, dál už sám
-    s.vy += (vy - s.vy) * ease(h < 3 ? 6 : 3, dt);
+    s.vy += (vy - s.vy) * ease(kidsNear ? 9 : h < 3 ? 6 : 3, dt);
 
     s.x += Math.cos(s.psi) * s.v * dt;
     s.z += Math.sin(s.psi) * s.v * dt;
@@ -712,9 +724,17 @@ export function createFlight({ onCall, onFire }) {
     if (!input.x && U.y > 0) roll += R.y * M.calm * 1.6;       // vzepětí křídla, akrobat ho nemá
     q.multiply(dq.setFromAxisAngle(X, roll * dt)).normalize();
 
+    // Nad dětmi nikdy nízko: instruktor na druhé vysílačce převezme řízení.
+    if (overKids(9) && h < 8 + Math.max(0, -s.vy) * .9) {
+      q.slerp(dq.setFromEuler(new T.Euler(0, -s.psi, .4, 'YZX')), ease(7, dt));
+      s.v = Math.max(s.v, 11);
+      if (s.helped <= 0) say('Nad dětmi ne tak nízko! Beru si to', 2.4);
+      s.helped = 3;
+    } else s.helped -= dt;
     D.set(1, 0, 0).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q);
     s.vy = s.v * D.y + liftAt(s.x, s.z) * (glider && h < 55 ? 1 : 0);
     s.x += D.x * s.v * dt; s.z += D.z * s.v * dt; s.y += s.vy * dt;
+    if (overKids(2)) s.y = Math.max(s.y, 4.5);
     s.psi = Math.atan2(D.z, D.x);
     if (hitThings()) return;
     const dist = Math.hypot(s.x, s.z);
@@ -730,7 +750,7 @@ export function createFlight({ onCall, onFire }) {
     hoops();
   }
   function hoops() {
-    if (kind === 'fighter') return;
+    if (front()) return;
     for (const r of rings) {
       if (!r.got && r.m.position.distanceTo(plane.group.position) < 4.6) {
         r.got = true; s.got++;
@@ -761,7 +781,7 @@ export function createFlight({ onCall, onFire }) {
       s.mode = 'air'; s.air = 0; s.glide = 0; s.call1 = s.call2 = false; s.climbTo = kind === 'glider' ? 28 : 9; s.vy = 1.5;
       if (manual) { s.climbTo = 0; s.y += .05; goFree(); } s.touch = null; s.appDir = 0;
       s.t = 0;
-      say(kind === 'fighter' ? 'Vzdušný souboj! Stříhej jim stuhy' : 'Letíš!', kind === 'fighter' ? 2.8 : 1.6);
+      say(kind === 'fighter' ? 'Vzdušný souboj! Stříhej jim stuhy' : kind === 'candy' ? 'Den dětí! Telefon má dnes volno' : 'Letíš!', front() ? 2.8 : 1.6);
       if (kind === 'fighter') sound.play('horn');
     } else if (!go && s.touch && s.v < .3) {
       if (s.touch.air > 2) land(); else s.touch = null;
@@ -774,7 +794,8 @@ export function createFlight({ onCall, onFire }) {
     const { sink, dist, off } = s.touch, soft = sink < 1, near = !off && dist < 14;
     const d = store.get(), pts = kind === 'glider' ? gliderScore(s.glide, dist) : null;
     const ace = kind === 'fighter' ? combatScore(s.touch.air, combat.st.cuts, combat.st.whole, combat.st.lines) : null;
-    const stars = ace ? 1 + (ace.sum >= 400) + (ace.sum >= 800) : pts ? 1 + (pts.sum >= 110) + (pts.sum >= 175) : 1 + (soft ? 1 : 0) + (near ? 1 : 0);
+    const sweet = kind === 'candy' ? candy.st.safe : null;
+    const stars = sweet != null ? 1 + (sweet >= 30) + (sweet >= 48) : ace ? 1 + (ace.sum >= 400) + (ace.sum >= 800) : pts ? 1 + (pts.sum >= 110) + (pts.sum >= 175) : 1 + (soft ? 1 : 0) + (near ? 1 : 0);
     store.set({ flights: d.flights + 1, bestDist: off ? d.bestDist : Math.min(d.bestDist ?? 1e9, dist), bestStars: Math.max(stars, d.bestStars) });
     const box = $('#flightEnd');
     const star = (f) => `<svg viewBox="0 0 48 46" aria-hidden="true"><path d="M24 2l6.6 14.6L46 18 34.500 28.600 38 44 24 36 10 44l3.500-15.400L2 18l15.400-1.400z" fill="${f ? '#ffc81f' : '#e0d8c6'}" stroke="${f ? '#d99a10' : '#c9bfa8'}" stroke-width="2.500" stroke-linejoin="round"/></svg>`;
@@ -796,6 +817,12 @@ export function createFlight({ onCall, onFire }) {
       if (best) store.set({ bestAce: n });
       box.querySelector('h2').textContent = `${n < 0 ? '−' : ''}${a} ${a === 1 ? 'bod' : a > 1 && a < 5 ? 'body' : 'bodů'}`;
       box.querySelector('p').textContent = `Let ${ace.time}, ústřižky ${combat.st.cuts}\u00a0×\u00a0100, vlastní stuha ${ace.tape}${ace.line ? `, čára −${ace.line}` : ''}. ` + (best ? 'Nový rekord!' : `Rekord: ${d.bestAce}\u00a0b.`);
+    }
+    if (sweet != null) {
+      const best = sweet > d.bestCandy;
+      if (best) store.set({ bestCandy: sweet });
+      box.querySelector('h2').textContent = `${sweet} z\u00a0${TOTAL} bonbonů`;
+      box.querySelector('p').textContent = (candy.st.left === 5 ? 'Bonbony zůstaly v\u00a0letadle. Děti to viděly. ' : stars === 3 ? 'Plné kapsy a zubař má o\u00a0práci postaráno. ' : stars === 2 ? 'Děti chtějí ještě jedno kolo. ' : 'Zbytek sezobou srnky. ') + (best ? 'Nový rekord!' : `Rekord: ${d.bestCandy}.`);
     }
     const pr = progress(SKY, store.get().flights), rk = box.querySelector('.rank');
     rk.textContent = pr.text;
@@ -833,6 +860,7 @@ export function createFlight({ onCall, onFire }) {
   }
 
   function phone(dt) {
+    if (kind === 'candy') return;       // na Den dětí se nevolá
     if (s.mode !== 'air' || !store.get().flights) return;   // první let nikdo neruší
     if (s.callLeft > 0) {
       if (Math.ceil(s.callLeft / 1.6) !== Math.ceil((s.callLeft - dt) / 1.6)) sound.play('ring');
@@ -860,6 +888,7 @@ export function createFlight({ onCall, onFire }) {
       else t = hard && !glider ? 'Páku k\u00a0sobě!' : 'Rozjíždí se…';
     } else if (s.mode === 'ground') t = input.thr > .06 ? 'Ještě jedno kolo?' : 'Dojíždí…';
     else if (s.mode === 'air' && kind === 'fighter' && s.air > 3 && input.thr >= .15) t = combat.st.over ? 'Stáhni plyn a přistaň' : combat.st.target ? (hard ? 'Proleť mu stuhou' : 'Zatoč za bílou stuhou') : 'Drž se ve vzduchu';
+    else if (s.mode === 'air' && kind === 'candy' && s.air > 3 && input.thr >= .15) t = candy.st.left ? 'Nad dětmi klepni na Bonbony' : 'Rozdáno! Stáhni plyn a přistaň';
     else if (s.mode === 'air' && s.free) {
       const toMe = -(s.x * Math.cos(s.psi) + s.z * Math.sin(s.psi)) / (Math.hypot(s.x, s.z) || 1);
       if (s.air < 5) t = glider ? 'Teď už řídíš ty' : 'Páka k\u00a0sobě = nahoru';
@@ -872,6 +901,9 @@ export function createFlight({ onCall, onFire }) {
       else if (glider && s.thDir) t = 'Stoupá samo. Ven? Zatoč';
       else if (s.air > 7) t = glider ? 'Přistát? Páčku dolů' : 'Přistát? Stáhni plyn dolů';
     }
+    const drop = $('#drop'), can = kind === 'candy' && s.mode === 'air' && candy.st.left > 0;
+    if (drop.hidden === can) drop.hidden = !can;
+    if (can) { const n = `${candy.st.left}×`, b = drop.lastElementChild; if (b.textContent !== n) b.textContent = n; drop.classList.toggle('now', !hard && s.y > 5 && candy.ready(s)); }
     const setup = $('#setup'), offer = s.mode === 'ground' && !s.touch && s.v < .5 && input.thr < .06 && store.get().flights > 0;
     if (setup.hidden === offer) setup.hidden = !offer;
     const label = `${M.name} · ${hard ? 'Modelář' : 'Začátečník'}`;
@@ -903,6 +935,7 @@ export function createFlight({ onCall, onFire }) {
     }
     burn(dt);
     if (kind === 'fighter') combat.draw(performance.now() / 1000, paused ? 0 : dt, s.mode === 'crash');
+    if (kind === 'candy') candy.draw(performance.now() / 1000, s);
     if (thermal.visible) swirl(performance.now() / 1000);
     if (s.mode === 'crash' || s.mode === 'done' || paused) sound.quiet();
     else sound.engine(input.thr, s.v, Math.hypot(s.x, s.y, s.z), kind === 'glider', M.tone);
@@ -923,12 +956,14 @@ export function createFlight({ onCall, onFire }) {
     world.sock.rotation.y = Math.sin(performance.now() / 1900) * .2;
 
     // Pilot stojí, jen otáčí hlavou; dál od něj se obraz přiblíží.
-    look.lerp(tmp.set(s.x, Math.max(1.2, s.y * .97), s.z), ease(9, dt));
+    // Po vysypání se Začátečníkovi kamera na chvíli podívá, jak děti sbírají. Letadlo se zatím vede samo.
+    const watch = kind === 'candy' && !hard && s.mode === 'air' && candy.st.since > .7 && candy.st.since < 4.2 && input.thr >= .15;
+    look.lerp(watch ? tmp.set(ZONE.x, 3, ZONE.z) : tmp.set(s.x, Math.max(1.2, s.y * (kind === 'candy' ? .62 : .97)), s.z), ease(watch ? 5 : 9, dt));
     cam.position.copy(EYE);
     const flat = Math.hypot(look.x - EYE.x, look.z - EYE.z);
     if (flat < 5) cam.position.z += 5 - flat;
     cam.lookAt(look);
-    const d = cam.position.distanceTo(look), span = 7.5 + d * (s.free ? .06 : .1) + (kind === 'glider' ? 3 : kind === 'fighter' ? 9 : 0);
+    const d = cam.position.distanceTo(look), span = 7.5 + d * (s.free ? .06 : .1) + (kind === 'glider' ? 3 : kind === 'fighter' ? 9 : kind === 'candy' && s.mode === 'air' ? 8 : 0);
     const f = clamp(2 * Math.atan(span / 2 / d / cam.aspect) * 180 / Math.PI, 13, 62);
     fov += (f - fov) * ease(4, dt);
     cam.fov = fov;
@@ -941,7 +976,7 @@ export function createFlight({ onCall, onFire }) {
     if (wh.hidden === !!off) wh.hidden = !off;
     if (off) { wh.style.cssText = `--c:${foe.color};${off < 0 ? 'left' : 'right'}:10px`; const l = off < 0 ? `‹ ${foe.name}` : `${foe.name} ›`; if (wh.textContent !== l) wh.textContent = l; }
     radar();
-    const alt = s.mode === 'air' && kind === 'fighter' ? `${clock(Math.max(0, ROUND - s.air))}\n${combatScore(s.air, combat.st.cuts, combat.st.whole, combat.st.lines).sum} b.` : s.mode === 'air' ? `${Math.max(0, Math.round(s.y - GEAR))} m${kind === 'glider' && !s.climbTo ? `\n${clock(s.glide)}` : ''}` : '';
+    const alt = s.mode === 'air' && kind === 'candy' ? `${Math.max(0, Math.round(s.y - GEAR))} m\n${candy.st.got} ks` : s.mode === 'air' && kind === 'fighter' ? `${clock(Math.max(0, ROUND - s.air))}\n${combatScore(s.air, combat.st.cuts, combat.st.whole, combat.st.lines).sum} b.` : s.mode === 'air' ? `${Math.max(0, Math.round(s.y - GEAR))} m${kind === 'glider' && !s.climbTo ? `\n${clock(s.glide)}` : ''}` : '';
     if ($('#alt').textContent !== alt) $('#alt').textContent = alt;
   }
 
@@ -955,7 +990,8 @@ export function createFlight({ onCall, onFire }) {
     rc.fillStyle = '#ffc81f';
     if (kind === 'fighter') for (const f of combat.foes) { rc.fillStyle = f.tape.n > 3 ? '#fff' : '#16324a'; rc.beginPath(); rc.arc(X(f.x), Y(f.z), 7, 0, 7); rc.fill(); rc.fillStyle = f.color; rc.beginPath(); rc.arc(X(f.x), Y(f.z), 5, 0, 7); rc.fill(); }
     rc.fillStyle = '#ffc81f';
-    if (kind !== 'fighter') for (const r of rings) if (!r.got) { rc.beginPath(); rc.arc(X(r.m.position.x), Y(r.m.position.z), 4, 0, 7); rc.fill(); }
+    if (kind === 'candy') { rc.fillStyle = '#ef6fa8'; rc.beginPath(); rc.arc(X(ZONE.x), Y(ZONE.z), ZONE.r * k, 0, 7); rc.fill(); }
+    if (!front()) for (const r of rings) if (!r.got) { rc.beginPath(); rc.arc(X(r.m.position.x), Y(r.m.position.z), 4, 0, 7); rc.fill(); }
     rc.fillStyle = '#16324a';
     rc.beginPath(); rc.arc(84, 96, 6, 0, 7); rc.fill();
     rc.save();
@@ -975,6 +1011,7 @@ export function createFlight({ onCall, onFire }) {
     else if (s.mode === 'ground') roll(dt);
     else if (s.mode === 'crash') tumble(dt);
     if (kind === 'fighter' && s.mode !== 'crash' && s.mode !== 'done' && combat.step(dt, s, !hard)) crash('srážka');
+    if (kind === 'candy') candy.step(dt, s);
     if (kind === 'glider' && s.mode === 'air' && !s.climbTo) {
       s.glide += dt;
       if (!s.call1 && s.glide > TASK - 25) { s.call1 = true; if (input.thr >= .15) say(nbsp('Zbývá 25 s. Páčku dolů a na křížek'), 4); }
@@ -1001,6 +1038,6 @@ export function createFlight({ onCall, onFire }) {
     stop() { on = false; cancelAnimationFrame(raf); sound.quiet(); },
     // poloha v režimu Modelář (náklon vpravo +, up = 1 je vzpřímeně)
     att() { return { bank: Math.asin(clamp(-R.set(0, 0, 1).applyQuaternion(q).y, -1, 1)), up: U.set(0, 1, 0).applyQuaternion(q).y }; },
-    get combat() { return combat; }, state: s, input, step, reset, setThrottle, setStick, ring() { callIn = 0; },
+    get combat() { return combat; }, get candy() { return candy; }, q, state: s, input, step, reset, setThrottle, setStick, ring() { callIn = 0; },
   };
 }

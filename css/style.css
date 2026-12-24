@@ -120,6 +120,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 #models{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #models button{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;padding:9px 6px 8px;border-radius:14px;background:#efe6d0;font-size:14.500px;line-height:1.15}
 #models svg{width:92px;height:40px;flex:none}#models b{display:block;font:800 22px/1.05 BC}
+#models .wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;text-align:left;padding-block:5px}
 #models [aria-checked=true]{background:#bfe7f7;box-shadow:inset 0 0 0 4px var(--ink)}
 #modes{display:flex;gap:6px;background:#efe6d0;border-radius:14px;padding:5px;margin:12px 0 8px}
 #modes button{flex:1;min-height:44px;border-radius:10px;font:700 21px BC}#modes [aria-checked=true]{background:var(--ink);color:#fff}
@@ -127,6 +128,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 
 /* létání */
 #setup{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fffaf0;border-radius:14px;padding:0 18px;min-height:46px;font:700 19px BC;white-space:nowrap;box-shadow:0 4px 0 #0b223344}
+#drop{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);min-width:210px;min-height:64px;border-radius:20px;background:#ef6fa8;color:var(--ink);font:800 28px BC;box-shadow:0 7px 0 #a83a6d;touch-action:none;white-space:nowrap}
+#drop:active{transform:translate(-50%,5px);box-shadow:0 2px 0 #a83a6d}#drop.now{background:var(--yel);box-shadow:0 7px 0 #b98709,0 0 0 6px #fff}
 #flight{background:#63c1ee;display:flex;flex-direction:column;touch-action:none}
 #view{position:relative;flex:1;min-height:0;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
