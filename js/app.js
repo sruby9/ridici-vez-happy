@@ -114,11 +114,13 @@ $('#check').addEventListener('click', () => {
   list.textContent = '';
   v.hidden = true;
   $('#audit').hidden = false;
-  CHECKS.forEach(([name, lines], i) => setTimeout(() => {
+  const first = !store.get().checked;
+  store.set({ checked: true });
+  CHECKS.forEach(([name, lines, story], i) => setTimeout(() => {
     const li = document.createElement('li');
     const b = document.createElement('b'), s = document.createElement('span');
     b.textContent = name;
-    s.textContent = nbsp(pick(lines));
+    s.textContent = nbsp(first && story ? story : pick(story ? [...lines, story] : lines));
     li.append(b, s);
     list.append(li);
     sound.play('tick');
@@ -196,6 +198,9 @@ for (const b of document.querySelectorAll('[data-home]')) b.addEventListener('cl
 document.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('gesturestart', (e) => e.preventDefault());
 document.addEventListener('dblclick', (e) => e.preventDefault());
+
+// Uložení do telefonu pro létání bez signálu
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 
 // Adresa s #darek ukáže dárek znovu zabalený.
 if (location.hash === '#darek' || !store.get().gift) show('gift'); else goHome();

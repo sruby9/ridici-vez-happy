@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import { sound } from './sound.js';
 import { SKY, progress } from './ranks.js';
 import { store } from './store.js';
-import { DEPTS, TROUBLES, nbsp } from './texts.js';
+import { DEPTS, TROUBLES, SISTER, nbsp } from './texts.js';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -340,7 +340,8 @@ export function createFlight({ onCall, onFire }) {
 
   const input = { thr: 0, x: 0, y: 0 };
   const s = {};                      // stav letadla
-  let callIn = 14 + Math.random() * 6; // odpočítává se napříč lety, ať hovor jednou přijde
+  let calls = 0, refused = 0;
+  let callIn = 6 + Math.random() * 6; // odpočítává se napříč lety, ať hovor jednou přijde
   let paused = false, trouble = null;
   let on = false, raf = 0, last = 0, W = 0, H = 0;
   const look = new T.Vector3();
@@ -352,7 +353,7 @@ export function createFlight({ onCall, onFire }) {
     thermal.visible = kind === 'glider';
     $('#thrName').textContent = kind === 'glider' ? 'Naviják a brzdy' : 'Plyn';
     Object.assign(s, {
-      free: false, thDir: 0, beep: 0, far: 0, toMe: 0,
+      free: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
       mode: 'ground', x: -20, y: GEAR, z: RUNWAY_Z, psi: 0, v: 0, vy: 0, turn: 0, pitch: 0,
       air: 0, climbTo: 0, appDir: 0, side: 0, touch: null, wait: 0, got: 0, usedStick: false,
       callLeft: 0, t: 0, warned: 0, bits: null,
@@ -425,7 +426,7 @@ export function createFlight({ onCall, onFire }) {
   addEventListener('keydown', onKey);
   addEventListener('keyup', onKey);
   addEventListener('blur', () => { keys.clear(); setStick(0, 0); });
-  $('#decline').addEventListener('click', () => { $('#phone').hidden = true; s.callLeft = 0; say('Odmítnuto. Ve věži to počká.', 2.4); });
+  $('#decline').addEventListener('click', () => { $('#phone').hidden = true; s.callLeft = 0; refused++ ? say('Odmítnuto. Ve věži to počká.', 2.4) : say(nbsp(SISTER), 4.5); });
   $('#answer').addEventListener('click', () => {
     $('#phone').hidden = true; s.callLeft = 0;
     paused = true;
@@ -503,6 +504,17 @@ export function createFlight({ onCall, onFire }) {
       else if (!input.x && Math.abs(err) > .7 && h < 8 && input.y >= 0) vy = -.4;  // nejdřív dotočit
       if (h < 3.2 && input.y > -.75) vy = Math.max(vy, -(1.25 + h * .62));      // jemné podrovnání
       vy = Math.min(vy, input.y > 0 ? -.55 : -.4);
+      if (!store.get().flights && !input.x && !input.y) {   // úplně první přistání: navést na křížek
+        if (!s.appDir || s.side === 9 || s.touchGo) s.v += (15 - s.v) * ease(3, dt);   // zpátky svižně
+        if (!s.appDir || s.side === 9) vy = h < 8 ? 1.5 : h > 11 ? -1.5 : 0;   // nejdřív se vrátit k dráze
+        else {
+        const go = -s.x * s.appDir - 7, need = h * s.v / Math.max(go, .1);
+        const lined = Math.abs(err) < .5 && Math.abs(s.z - RUNWAY_Z) < Math.max(3, h * 1.5);
+        if (s.touchGo && s.x * s.appDir < -20) s.touchGo = false;
+        if (h > 3 && (go < 1 || need > 4.2)) s.touchGo = true;   // moc vysoko: ještě jedno kolečko
+        vy = s.touchGo || !lined && h < 6 ? (h < 6 ? 1 : h > 9 ? -2.5 : 0) : h < 1.2 ? -.85 : -clamp(need, .85, 4.2);
+        }
+      }
       if (s.z > -6 && h < 10 && input.y >= 0) vy = 1.5;
     } else {
       vy = glider ? -.7 - (1 - input.thr) * 1.4 + (input.y > 0 ? input.y * .35 : input.y * 4) + liftAt(s.x, s.z) : input.y * M.climb;
@@ -677,7 +689,7 @@ export function createFlight({ onCall, onFire }) {
   }
 
   function phone(dt) {
-    if (s.mode !== 'air') return;
+    if (s.mode !== 'air' || !store.get().flights) return;   // první let nikdo neruší
     if (s.callLeft > 0) {
       if (Math.ceil(s.callLeft / 1.6) !== Math.ceil((s.callLeft - dt) / 1.6)) sound.play('ring');
       s.callLeft -= dt;
@@ -685,7 +697,9 @@ export function createFlight({ onCall, onFire }) {
     } else if ((callIn -= dt) <= 0 && input.thr > .15) {   // při přistání nerušit
       callIn = 35 + Math.random() * 35;
       s.callLeft = 8;
-      trouble = TROUBLES[Math.floor(Math.random() * TROUBLES.length)];
+      const vip = TROUBLES.filter((t) => t.vip);
+      trouble = calls < 3 ? vip[(calls + 1) % 3] : TROUBLES[Math.floor(Math.random() * TROUBLES.length)];
+      calls++;
       sound.play('ring');
       onCall();                        // od téhle chvíle je tlačítko ve věži červené
       $('#caller').textContent = `Volá: ${DEPTS[trouble.d]}`;

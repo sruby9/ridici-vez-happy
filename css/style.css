@@ -104,7 +104,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 
 /* karty */
 .sheet-wrap{position:absolute;inset:0;z-index:20;background:#0b2233a8;display:grid;place-items:center;padding:calc(12px + var(--st)) 16px calc(12px + var(--sb))}
-.sheet-wrap.low{background:none;align-items:end}
+.sheet-wrap.low{background:none;align-items:end;pointer-events:none}.low .sheet{pointer-events:auto}
 .sheet{width:100%;max-width:400px;max-height:100%;overflow:auto;background:var(--paper);color:var(--ink);border-radius:22px;padding:22px 20px;text-align:center;box-shadow:0 8px 0 #0b223355;animation:pop .28s cubic-bezier(.2,1.5,.5,1)}
 @keyframes pop{from{transform:translateY(30px) scale(.94);opacity:0}}
 .sheet h2{font-size:35px;margin-bottom:8px}.sheet p{font-size:18px;margin-bottom:16px}

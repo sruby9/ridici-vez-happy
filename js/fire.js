@@ -30,7 +30,7 @@ export function createFire({ onWin, onFly }) {
   crewEl.innerHTML = CREW.map(([n, c, h]) => `<div class="mate"><svg viewBox="0 0 70 60" aria-hidden="true"><path d="M9 60q0-24 26-24t26 24z" fill="${c}"/><circle cx="35" cy="24" r="17" fill="#f4c79c"/><path d="M17 23Q18 4 35 4t18 19q-10-9-18-9t-18 9z" fill="${h}"/><circle cx="29" cy="25" r="2.4" fill="#1c2b38"/><circle cx="41" cy="25" r="2.4" fill="#1c2b38"/><path d="M29 32q6 4 12 0" stroke="#8a4c2b" stroke-width="2" fill="none"/></svg><span>${n}</span><i></i></div>`).join('');
   const crew = [...crewEl.children].map((el, i) => ({ el, bar: el.querySelector('i'), label: el.querySelector('span'), name: CREW[i][0], busy: 0 }));
 
-  let on = false, raf = 0, last = 0, time, calm, nextSpawn, chat, solved, bonusAt, askAt, bag, drag = null;
+  let on = false, raf = 0, last = 0, time, calm, nextSpawn, chat, solved, dealt, bonusAt, askAt, bag, drag = null;
   let losses = 0;                    // každá prohra příští pokus trochu zlehčí
 
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
@@ -46,7 +46,7 @@ export function createFire({ onWin, onFly }) {
     for (const r of rooms) clear(r);
     floor.querySelectorAll('.done').forEach((e) => e.remove());
     for (const m of crew) { m.busy = 0; }
-    time = 0; calm = 70; nextSpawn = .4; chat = 0; solved = 0; bag = [];
+    time = 0; calm = 70; nextSpawn = .4; chat = 0; solved = 0; bag = []; dealt = false;
     bonusAt = Math.random() < .35 ? 18 + Math.random() * 30 : 999;
     askAt = 8 + Math.random() * 4;
     $('#chat').hidden = true;
@@ -102,7 +102,14 @@ export function createFire({ onWin, onFly }) {
     if (time > bonusAt) { bonusAt = 999; return put(anyRoom, 'bonus'); }
     if (time > askAt) { askAt = time + 9 + Math.random() * 6; return put(anyRoom, 'ask'); }
     // Každý vtip se ukáže jednou, než se začnou opakovat.
-    if (!bag.some((t) => !rooms[t.d].inc)) bag = shuffle(TROUBLES);
+    if (!bag.some((t) => !rooms[t.d].inc)) {
+      bag = shuffle(TROUBLES);
+      if (!dealt) {                  // historky ze života mezi prvními
+        const vip = bag.filter((t) => t.vip), rest = bag.filter((t) => !t.vip);
+        bag = [...rest.slice(0, 2), ...vip, ...rest.slice(2)];
+        dealt = true;
+      }
+    }
     const k = bag.findIndex((t) => !rooms[t.d].inc && !(time < 6 && t.big));
     if (k < 0) return;
     const [t] = bag.splice(k, 1);

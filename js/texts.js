@@ -1,20 +1,25 @@
 // Všechny vtipy na jednom místě, ať se dají snadno upravit.
+// Třetí položka = hláška, která se ukáže hned při první kontrole.
 export const CHECKS = [
-  ['Obchod', ['Slíbil to do pátku. Neřekl kterého.', 'Zákazník je nadšený. Zatím nic nedostal.', 'Sleva byla výjimečná. Jako vždycky.']],
+  ['Obchod', ['Slíbil to do pátku. Neřekl kterého.', 'Zákazník je nadšený. Zatím nic nedostal.', 'Sleva byla výjimečná. Jako vždycky.'], 'Chtějí A tým. B tým si máme odvézt.'],
   ['Plánování', ['Plán sedí. Realita se opozdila.', 'Verze plánu: finální 7.', 'Kapacity jsou. Na papíře.']],
   ['Nákup', ['Šroubky na cestě. Od října.', 'Dodavatel to prý už odeslal.', 'Koupili jsme to levně. Dvakrát.']],
   ['Výroba', ['Jede. Neptej se co.', 'Stroje běží, lidi taky.', 'Norma splněna. Hluk taky.']],
-  ['Kvalita', ['Zmetky mají vynikající kvalitu.', 'Prošlo to. Těsně, ale prošlo.', 'Měřili jsme dvakrát. Vyšlo to jinak.']],
+  ['Kvalita', ['Zmetky mají vynikající kvalitu.', 'Prošlo to. Těsně, ale prošlo.', 'Měřili jsme dvakrát. Vyšlo to jinak.'], 'Prý drahá sračka. Na ceně pracujeme.'],
   ['Údržba', ['Drží to. Izolepa taky.', 'Klepalo to. Už neklepe nic.', 'WD-40 doplněno.']],
   ['Finance', ['Sedí to na korunu. Hledáme kterou.', 'Faktura je na cestě. Pěšky.', 'Rozpočet dýchá. Mělce.']],
-  ['HR', ['Všichni jsou spokojení. V anketě.', 'Teambuilding přežili všichni.', 'Dovolené schváleny. Všechny naráz.']],
+  ['HR', ['Všichni jsou spokojení. V anketě.', 'Teambuilding přežili všichni.', 'Dovolené schváleny. Všechny naráz.'], 'B tým se ptá, kdo je v tom A týmu.'],
   ['AI', ['Prý už to umí samo. Prý.', 'Odpověděla sebejistě. A špatně.', 'Navrhla víc porad. Vypnuli jsme ji.']],
 ];
 
 export const DEPTS = ['Sklad', 'Výroba', 'Nákup', 'Obchod', 'Finance', 'IT'];
 
 // d = oddělení (index do DEPTS), big = nutno podržet, ok = hláška po vyřešení
+// vip = historky ze života, přijdou v každé hře na řadu brzy
 export const TROUBLES = [
+  { d: 3, big: 1, vip: 1, t: 'Pošlete mi sem A tým a odvezte si ten B tým', ok: 'B tým přejmenován na A' },
+  { d: 3, vip: 1, t: 'Zákazník křičí do telefonu', ok: '„Mami, proč ten pán tak křičí?“' },
+  { d: 5, vip: 1, t: 'Prý je naše ERP drahá sračka', ok: 'Po slevě už není drahá' },
   { d: 0, big: 1, t: 'Sklad je v mínusu, ale palety tam stojí', ok: 'Palety přesvědčeny' },
   { d: 0, t: 'Inventura našla o ještěrku víc', ok: 'Necháme si ji' },
   { d: 0, t: 'Někdo zaparkoval před rampou', ok: 'Přeparkováno' },
@@ -39,3 +44,6 @@ export const BONUS = 'Projekt je hotový na 90 %. Už třetí měsíc.';
 
 // Jednopísmenné předložky nesmí zůstat na konci řádku.
 export const nbsp = (t) => t.replace(/(^|\s)([kosuvzai])\s/gi, '$1$2\u00a0');
+
+// Po odmítnutí prvního hovoru
+export const SISTER = '„Mami, proč ten pán na tatínka tak křičí?“';
