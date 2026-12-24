@@ -35,8 +35,10 @@ export function createFire({ onWin, onFly }) {
 
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((v) => v[1]);
 
-  function start() {
+  let hot = false;                   // nebral telefon: horší start prvního pokusu
+  function start(late = false) {
     stop();
+    hot = late;
     $('#fireEnd').hidden = true;
     $('#fireIntro').hidden = false;
     reset();
@@ -46,13 +48,14 @@ export function createFire({ onWin, onFly }) {
     for (const r of rooms) clear(r);
     floor.querySelectorAll('.done').forEach((e) => e.remove());
     for (const m of crew) { m.busy = 0; }
-    time = 0; calm = 70; nextSpawn = .4; chat = 0; solved = 0; bag = []; dealt = false;
+    time = 0; calm = hot ? 45 : 70; nextSpawn = .4; chat = 0; solved = 0; bag = []; dealt = false;
     bonusAt = Math.random() < .35 ? 18 + Math.random() * 30 : 999;
     askAt = 8 + Math.random() * 4;
     $('#chat').hidden = true;
   }
   function run() {
     reset();
+    if (hot) { spawn(); spawn(); hot = false; }
     $('#fireIntro').hidden = true;
     $('#fireEnd').hidden = true;
     on = true;

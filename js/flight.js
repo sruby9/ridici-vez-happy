@@ -2,7 +2,7 @@ import * as T from '../vendor/three.module.min.js';
 import { sound } from './sound.js';
 import { SKY, progress } from './ranks.js';
 import { store } from './store.js';
-import { DEPTS, TROUBLES, SISTER, nbsp } from './texts.js';
+import { DEPTS, TROUBLES, SISTER, STINK, nbsp } from './texts.js';
 
 const $ = (s) => document.querySelector(s);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -379,7 +379,7 @@ export function createFlight({ onCall, onFire }) {
 
   const input = { thr: 0, x: 0, y: 0 };
   const s = {};                      // stav letadla
-  let calls = 0, refused = 0;
+  let calls = 0;
   let callIn = 6 + Math.random() * 6; // odpočítává se napříč lety, ať hovor jednou přijde
   let paused = false, trouble = null;
   let on = false, raf = 0, last = 0, W = 0, H = 0;
@@ -466,16 +466,36 @@ export function createFlight({ onCall, onFire }) {
   addEventListener('keydown', onKey);
   addEventListener('keyup', onKey);
   addEventListener('blur', () => { keys.clear(); setStick(0, 0); });
-  $('#decline').addEventListener('click', () => { $('#phone').hidden = true; s.callLeft = 0; refused++ ? say('Odmítnuto. Ve věži to počká.', 2.4) : say(nbsp(SISTER), 4.5); });
-  $('#answer').addEventListener('click', () => {
-    $('#phone').hidden = true; s.callLeft = 0;
+  $('#decline').addEventListener('click', () => { $('#phone').hidden = true; s.callLeft = 0; refuse('Odmítnuto. Ve věži to počká.'); });
+  // Nezvednuté hovory se sčítají i mezi lety. Vynuluje je až hašení.
+  function refuse(text) {
+    const n = store.get().refused + 1;
+    store.set({ refused: n });
+    hush = performance.now() + 3600;
+    if (n >= 3) return alarm(true);
+    if (n === 2) return say(nbsp('Podruhé nic. Začíná to smrdět průšvihem.'), 3.6);
+    if (store.get().sister) return say(text, 2.6);
+    store.set({ sister: true });
+    say(nbsp(SISTER), 4.5);
+  }
+  let hot = false, hush = 0;         // hush: do kdy hlášky o kruzích nepřebíjejí telefon
+  function alarm(stink) {
+    hot = stink;
     paused = true;
     setStick(0, 0);
-    $('#alarm p').textContent = nbsp(`${DEPTS[trouble.d]} hlásí: ${trouble.t}.`);
+    say('');
+    $('#alarm h2').textContent = stink ? 'Tohle už smrdí průšvihem' : 'Máme průšvih';
+    $('#alarm p').textContent = nbsp(stink ? `Třikrát jsi to nevzal. ${STINK[Math.floor(Math.random() * STINK.length)]}` : `${DEPTS[trouble.d]} hlásí: ${trouble.t}.`);
+    $('#alarmNo').hidden = stink;
     $('#alarm').hidden = false;
+    sound.play('bad');
+  }
+  $('#answer').addEventListener('click', () => {
+    $('#phone').hidden = true; s.callLeft = 0;
+    alarm(false);
   });
-  $('#alarmBtn').addEventListener('click', () => onFire());
-  $('#alarmNo').addEventListener('click', () => { $('#alarm').hidden = true; paused = false; });
+  $('#alarmBtn').addEventListener('click', () => { store.set({ refused: 0 }); onFire(hot); });
+  $('#alarmNo').addEventListener('click', () => { $('#alarm').hidden = true; paused = false; refuse('Počkají. Ve věži to zůstalo ležet.'); });
   $('#flightEnd [data-again]').addEventListener('click', () => reset());
 
   /* ---------- let: režim Začátečník ---------- */
@@ -649,7 +669,7 @@ export function createFlight({ onCall, onFire }) {
         r.got = true; s.got++;
         store.set({ rings: store.get().rings + 1 });
         sound.play('hoop');
-        say(s.got === rings.length ? 'Všechny kruhy! Kdo to tu řídí?' : `Kruh ${s.got} z ${rings.length}`);
+        if (performance.now() > hush) say(s.got === rings.length ? 'Všechny kruhy! Kdo to tu řídí?' : `Kruh ${s.got} z ${rings.length}`);
       }
     }
   }
@@ -734,7 +754,7 @@ export function createFlight({ onCall, onFire }) {
     if (s.callLeft > 0) {
       if (Math.ceil(s.callLeft / 1.6) !== Math.ceil((s.callLeft - dt) / 1.6)) sound.play('ring');
       s.callLeft -= dt;
-      if (s.callLeft <= 0) { $('#phone').hidden = true; say('Zavolá znovu. Určitě.', 2); }
+      if (s.callLeft <= 0) { $('#phone').hidden = true; refuse('Zavolá znovu. Určitě.'); }
     } else if ((callIn -= dt) <= 0 && input.thr > .15) {   // při přistání nerušit
       callIn = 35 + Math.random() * 35;
       s.callLeft = 8;

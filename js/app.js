@@ -181,7 +181,7 @@ async function startFlight() {
   try {
     if (!flight) {
       const { createFlight } = await import('./flight.js');
-      flight = createFlight({ onCall: () => setColor('red'), onFire: () => { flight.stop(); startFire(); } });
+      flight = createFlight({ onCall: () => setColor('red'), onFire: (hot) => { flight.stop(); startFire(hot); } });
     }
     $('#load').hidden = true;
     if (screen === 'flight') flight.start();
@@ -192,7 +192,7 @@ async function startFlight() {
   }
 }
 const fire = createFire({ onWin: () => setColor('green'), onFly: startFlight });
-function startFire() { show('fire'); fire.start(); }
+function startFire(hot) { store.set({ refused: 0 }); show('fire'); fire.start(hot); }
 
 for (const b of document.querySelectorAll('[data-home]')) b.addEventListener('click', goHome);
 document.addEventListener('contextmenu', (e) => e.preventDefault());

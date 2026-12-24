@@ -47,3 +47,6 @@ export const nbsp = (t) => t.replace(/(^|\s)([kosuvzai])\s/gi, '$1$2\u00a0');
 
 // Po odmítnutí prvního hovoru
 export const SISTER = '„Mami, proč ten pán na tatínka tak křičí?“';
+
+// Po třetím nezvednutém hovoru v řadě už se létat nedá
+export const STINK = ['Zákazník už sedí v autě a jede k vám.', 'Zákazník našel tvoje soukromé číslo.', 'Zákazník svolal poradu. V tvojí kanceláři.', 'B tým to zkusil vyřešit sám.'];
