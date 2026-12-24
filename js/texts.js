@@ -1,7 +1,7 @@
 // Všechny vtipy na jednom místě, ať se dají snadno upravit.
 // Třetí položka = hláška, která se ukáže hned při první kontrole.
 export const CHECKS = [
-  ['Obchod', ['Slíbil to do pátku. Neřekl kterého.', 'Zákazník je nadšený. Zatím nic nedostal.', 'Sleva byla výjimečná. Jako vždycky.'], 'Chtějí A tým. B tým si máme odvézt.'],
+  ['Obchod', ['Slíbil to do pátku. Neřekl kterého.', 'Zákazník je nadšený. Zatím nic nedostal.', 'Sleva byla výjimečná. Jako vždycky.'], 'B tým si máme odvézt. Chtějí A tým.'],
   ['Plánování', ['Plán sedí. Realita se opozdila.', 'Verze plánu: finální 7.', 'Kapacity jsou. Na papíře.']],
   ['Nákup', ['Šroubky na cestě. Od října.', 'Dodavatel to prý už odeslal.', 'Koupili jsme to levně. Dvakrát.']],
   ['Výroba', ['Jede. Neptej se co.', 'Stroje běží, lidi taky.', 'Norma splněna. Hluk taky.']],
@@ -17,7 +17,7 @@ export const DEPTS = ['Sklad', 'Výroba', 'Nákup', 'Obchod', 'Finance', 'IT'];
 // d = oddělení (index do DEPTS), big = nutno podržet, ok = hláška po vyřešení
 // vip = historky ze života, přijdou v každé hře na řadu brzy
 export const TROUBLES = [
-  { d: 3, big: 1, vip: 1, t: 'Pošlete mi sem A tým a odvezte si ten B tým', ok: 'B tým přejmenován na A' },
+  { d: 3, big: 1, vip: 1, t: 'Odvezte si ten B tým a pošlete mi sem A tým', ok: 'B tým přejmenován na A' },
   { d: 3, vip: 1, t: 'Zákazník křičí do telefonu', ok: '„Mami, proč ten pán tak křičí?“' },
   { d: 5, vip: 1, t: 'Prý je naše ERP drahá sračka', ok: 'Po slevě už není drahá' },
   { d: 0, big: 1, t: 'Sklad je v mínusu, ale palety tam stojí', ok: 'Palety přesvědčeny' },
