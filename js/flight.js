@@ -1,4 +1,6 @@
 import * as T from '../vendor/three.module.min.js';
+import { sound } from './sound.js';
+import { SKY, progress } from './ranks.js';
 import { store } from './store.js';
 import { DEPTS, TROUBLES, nbsp } from './texts.js';
 
@@ -9,7 +11,15 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /* Svět: pilot stojí v počátku a kouká k −Z. Dráha leží před ním podél osy X. */
 const RUNWAY_Z = -16, RUNWAY_LEN = 84, RUNWAY_W = 11;
-const GEAR = .72;            // výška trupu nad zemí na kolech
+let GEAR = .72;              // výška trupu nad zemí na kolech (podle modelu)
+const G = 7;                 // herní gravitace pro režim Modelář
+// v0/vg = rychlost bez plynu a s plynem, up = start; T, c, vt, roll, k = fyzika režimu Modelář
+const MODELS = {
+  trainer: { name: 'Hornoplošník', gear: .72, v0: 8.6, vg: 7.5, turn: 1.15, climb: 6, sink: 3.2, up: 7.6, T: 6, c: .021, vt: 8.5, roll: 2.1, k: 2.6, calm: .5, tone: 1 },
+  acro: { name: 'Akrobat', gear: .72, v0: 9.6, vg: 11.5, turn: 1.9, climb: 10, sink: 3.6, up: 8.6, T: 15, c: .031, vt: 9.2, roll: 4.2, k: 4.6, calm: 0, tone: 1.45 },
+  glider: { name: 'Větroň', gear: .42, v0: 8, vg: 1, turn: 1.25, climb: 0, sink: 2.8, up: 7, T: 0, c: .011, vt: 7.6, roll: 1.8, k: 2, calm: .35, tone: 1 },
+};
+const THERMALS = [[32, -40], [-36, -34], [32, 30]], TH_R = 12;
 const FENCE = 68;            // odtud se letadlo samo vrací
 const HOME_R = 40;           // poloměr kroužení kolem pilota
 const EYE = new T.Vector3(0, 2.3, 2);
@@ -36,8 +46,8 @@ const sign = (text, w, h, size, color) => new T.MeshBasicMaterial({
   }),
 });
 
-/* ---------- letadlo: hornoplošník, čumák míří k +X ---------- */
-function buildPlane() {
+/* ---------- letadla, čumák míří k +X ---------- */
+function buildTrainer() {
   const root = new T.Group();
   const white = mat('#ffffff'), red = mat('#d8392b'), yel = mat('#ffc81f'), dark = mat('#1c2b38'), glass = mat('#7cc7ee');
   const part = (...m) => { const g = new T.Group(); if (m.length) g.add(...m); root.add(g); return g; };
@@ -96,6 +106,84 @@ function buildPlane() {
   inner.add(root);
   return { group: inner, prop, blade, parts: [body, legs, wing, tail] };
 }
+
+
+function marks(color, x1, x2, y, z, scale = 1) {   // OK-SRUB a rok na obou bocích
+  const ok = sign('OK-SRUB', 512, 128, 118, color), yr = sign('2008', 256, 128, 110, color), out = [];
+  for (const s of [-1, 1]) {
+    const a = mesh(new T.PlaneGeometry(1.1 * scale, .28 * scale), ok, x1, y, s * z), b = mesh(new T.PlaneGeometry(.46 * scale, .24 * scale), yr, x2, y, s * z);
+    if (s < 0) a.rotation.y = b.rotation.y = Math.PI;
+    out.push(a, b);
+  }
+  return out;
+}
+function belly(len, w, color, y) {                 // nápis zespodu křídla
+  const m = mesh(new T.PlaneGeometry(len, w).rotateZ(Math.PI / 2), sign('OK-SRUB', 512, 134, 128, color), 0, y, 0);
+  m.rotation.x = Math.PI / 2;
+  return m;
+}
+
+function buildAcro() {
+  const root = new T.Group();
+  const white = mat('#ffffff'), red = mat('#d8392b'), yel = mat('#ffc81f'), dark = mat('#1c2b38'), glass = mat('#7cc7ee'), navy = mat('#24508a');
+  const part = (...m) => { const g = new T.Group(); if (m.length) g.add(...m); root.add(g); return g; };
+  const fus = new T.BoxGeometry(2.6, .56, .48, 4), p = fus.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i);
+    if (x < -1.2) { p.setZ(i, p.getZ(i) * .22); p.setY(i, p.getY(i) * .35 + .08); }
+    else if (x < -.6) { p.setZ(i, p.getZ(i) * .7); p.setY(i, p.getY(i) * .8 + .03); }
+    if (x > 1.2) { p.setY(i, p.getY(i) * .8); p.setZ(i, p.getZ(i) * .85); }
+  }
+  fus.computeVertexNormals();
+  const canopy = mesh(new T.SphereGeometry(.34, 12, 8), glass, .12, .27, 0); canopy.scale.set(1.5, .75, .6);
+  const body = part(mesh(fus, red), mesh(new T.CylinderGeometry(.27, .27, .34, 12).rotateZ(Math.PI / 2), yel, 1.42, 0, 0), canopy, ...marks('#ffffff', .1, .98, -.03, .246, .95));
+  const prop = new T.Group(), blade = mesh(new T.BoxGeometry(.04, 1.3, .1), dark);
+  const disc = mesh(new T.CircleGeometry(.66, 20), new T.MeshBasicMaterial({ color: '#1c2b38', transparent: true, opacity: .22, side: T.DoubleSide, depthWrite: false }));
+  disc.rotation.y = Math.PI / 2;
+  prop.add(blade, disc, mesh(new T.ConeGeometry(.14, .3, 10).rotateZ(-Math.PI / 2), white, .1));
+  prop.position.set(1.62, 0, 0);
+  body.add(prop);
+  const legs = part();
+  for (const s of [-1, 1]) {
+    const w = mesh(new T.CylinderGeometry(.17, .17, .1, 12).rotateX(Math.PI / 2), dark, .5, -.55, s * .52);
+    const spat = mesh(new T.BoxGeometry(.42, .16, .16), yel, .46, -.46, s * .52), leg = mesh(new T.BoxGeometry(.08, .36, .07), red, .45, -.33, s * .4);
+    leg.rotation.x = -s * .7;
+    legs.add(w, spat, leg);
+  }
+  const wing = part(mesh(new T.BoxGeometry(.8, .1, 2.2), white), belly(2.1, .6, '#d8392b', -.056));
+  wing.position.set(.3, -.14, 0);
+  for (const s of [-1, 1]) wing.add(mesh(new T.BoxGeometry(.72, .1, .32), navy, -.03, 0, s * 1.26), mesh(new T.BoxGeometry(.64, .1, .3), yel, -.06, 0, s * 1.57));
+  const tail = part(mesh(new T.BoxGeometry(.48, .07, 1.2), white, -1.2, .1, 0));
+  const fin = new T.Shape([[0, 0], [.66, 0], [.4, .8], [-.06, .8]].map(([x, y]) => new T.Vector2(x, y)));
+  tail.add(mesh(new T.ExtrudeGeometry(fin, { depth: .06, bevelEnabled: false }), yel, -1.5, .1, -.03));
+  root.scale.setScalar(1.15);
+  const inner = new T.Group(); inner.add(root);
+  return { group: inner, prop, blade, parts: [body, legs, wing, tail] };
+}
+
+function buildGlider() {
+  const root = new T.Group();
+  const white = mat('#ffffff'), red = mat('#d8392b'), yel = mat('#ffc81f'), dark = mat('#1c2b38'), glass = mat('#7cc7ee');
+  const part = (...m) => { const g = new T.Group(); if (m.length) g.add(...m); root.add(g); return g; };
+  const prof = [[.01, -2.1], [.07, -2], [.09, -1], [.2, -.4], [.25, .2], [.25, .9], [.17, 1.45], [.02, 1.75]].map(([x, y]) => new T.Vector2(x, y));
+  const fus = new T.LatheGeometry(prof, 12).rotateZ(-Math.PI / 2);
+  const canopy = mesh(new T.SphereGeometry(.24, 12, 8), glass, .95, .12, 0); canopy.scale.set(1.9, .8, .8);
+  const body = part(mesh(fus, white), canopy, ...marks('#d8392b', .1, .86, -.02, .256, .72));
+  const legs = part(mesh(new T.CylinderGeometry(.14, .14, .1, 12).rotateX(Math.PI / 2), dark, .35, -.23, 0));
+  const wing = part(mesh(new T.BoxGeometry(.58, .07, 3.4), yel), belly(2.6, .52, '#16324a', -.04));
+  wing.position.set(.22, .24, 0);
+  for (const s of [-1, 1]) {
+    const o = mesh(new T.BoxGeometry(.46, .06, 1.3), white, -.02, .1, s * 2.32), t = mesh(new T.BoxGeometry(.38, .06, .5), red, -.04, .27, s * 3.18);
+    o.rotation.x = -s * .15; t.rotation.x = -s * .22;
+    wing.add(o, t);
+  }
+  const fin = new T.Shape([[0, 0], [.5, 0], [.28, .72], [-.04, .72]].map(([x, y]) => new T.Vector2(x, y)));
+  const tail = part(mesh(new T.ExtrudeGeometry(fin, { depth: .05, bevelEnabled: false }), red, -2.05, .04, -.025), mesh(new T.BoxGeometry(.34, .05, 1.3), white, -1.95, .78, 0));
+  root.scale.setScalar(1.15);
+  const inner = new T.Group(); inner.add(root);
+  return { group: inner, parts: [body, legs, wing, tail] };
+}
+const BUILD = { trainer: buildTrainer, acro: buildAcro, glider: buildGlider };
 
 /* ---------- krajina ---------- */
 function buildWorld(scene) {
@@ -189,9 +277,49 @@ export function createFlight({ onCall, onFire }) {
   const scene = new T.Scene(), cam = new T.PerspectiveCamera(45, 1, .5, 900);
   cam.position.copy(EYE);
   const world = buildWorld(scene);
-  const plane = buildPlane();
-  plane.group.rotation.order = 'YZX';
-  scene.add(plane.group);
+  let plane = null, M = MODELS.trainer, kind = 'trainer', hard = false;
+  const hangar = {};
+  function usePlane(k) {
+    if (plane) plane.group.visible = false;
+    kind = MODELS[k] ? k : 'trainer';
+    M = MODELS[kind];
+    GEAR = M.gear;
+    if (!hangar[kind]) {
+      const p = hangar[kind] = BUILD[kind]();
+      p.group.rotation.order = 'YZX';
+      for (const x of p.parts) x.userData.home = x.position.clone();
+      scene.add(p.group);
+    }
+    plane = hangar[kind];
+    plane.group.visible = true;
+  }
+
+  // stoupáky: listí točící se vzhůru, jen pro větroně
+  const thermal = new T.Group();
+  const LEAF = 30, leaves = new T.InstancedMesh(new T.PlaneGeometry(.75, .5), new T.MeshBasicMaterial({ color: '#fff', side: T.DoubleSide }), LEAF * THERMALS.length);
+  leaves.frustumCulled = false;
+  { const c = new T.Color(); for (let i = 0; i < leaves.count; i++) leaves.setColorAt(i, c.set(['#ffc81f', '#ff7a2f', '#ffffff'][i % 3])); }
+  thermal.add(leaves);
+  for (const [x, z] of THERMALS) {
+    const d = mesh(new T.CircleGeometry(TH_R * .8, 28), new T.MeshBasicMaterial({ color: '#ffe07a', transparent: true, opacity: .4, depthWrite: false }), x, .05, z);
+    d.rotation.x = -Math.PI / 2;
+    thermal.add(d);
+  }
+  scene.add(thermal);
+  const lm = new T.Matrix4(), lq = new T.Quaternion(), lp = new T.Vector3(), le = new T.Euler(), one = new T.Vector3(1, 1, 1);
+  function swirl(t) {
+    for (let i = 0; i < leaves.count; i++) {
+      const [x, z] = THERMALS[Math.floor(i / LEAF)], n = i % LEAF, y = (n * 1.7 + t * 3.2) % 51, a = n * 2.4 + t * 1.1, q = 3 + (n * 7 % 11) * .55;
+      lq.setFromEuler(le.set(t * 2 + n, a, n));
+      leaves.setMatrixAt(i, lm.compose(lp.set(x + Math.cos(a) * q, y, z + Math.sin(a) * q), lq, one));
+    }
+    leaves.instanceMatrix.needsUpdate = true;
+  }
+  function liftAt(x, z) {
+    let l = 0;
+    if (kind === 'glider') for (const [a, b] of THERMALS) l = Math.max(l, 3.6 * (1 - (Math.hypot(x - a, z - b) / TH_R) ** 2));
+    return l;
+  }
   const shadow = mesh(new T.PlaneGeometry(5, 5), new T.MeshBasicMaterial({
     transparent: true, depthWrite: false,
     map: canvasTex(128, 128, (g) => { g.fillStyle = '#12351d'; g.fillRect(20, 58, 88, 12); g.fillRect(62, 14, 22, 100); g.fillRect(22, 44, 12, 40); }),
@@ -219,7 +347,12 @@ export function createFlight({ onCall, onFire }) {
   let fov = 45;
 
   function reset() {
+    usePlane(store.get().model);
+    hard = store.get().mode === 'hard';
+    thermal.visible = kind === 'glider';
+    $('#thrName').textContent = kind === 'glider' ? 'Naviják a brzdy' : 'Plyn';
     Object.assign(s, {
+      free: false, thDir: 0, beep: 0, far: 0, toMe: 0,
       mode: 'ground', x: -20, y: GEAR, z: RUNWAY_Z, psi: 0, v: 0, vy: 0, turn: 0, pitch: 0,
       air: 0, climbTo: 0, appDir: 0, side: 0, touch: null, wait: 0, got: 0, usedStick: false,
       callLeft: 0, t: 0, warned: 0, bits: null,
@@ -234,11 +367,9 @@ export function createFlight({ onCall, onFire }) {
     paused = false;
     $('#flightEnd').hidden = true;
     $('#tx').className = 't-up';
-    hint('Přidej plyn nahoru');
     say('');
     look.set(s.x, s.y, s.z);
   }
-  for (const p of plane.parts) p.userData.home = p.position.clone();
 
   /* ---------- hlášky ---------- */
   let sayT = 0;
@@ -304,7 +435,7 @@ export function createFlight({ onCall, onFire }) {
   });
   $('#alarmBtn').addEventListener('click', () => onFire());
   $('#alarmNo').addEventListener('click', () => { $('#alarm').hidden = true; paused = false; });
-  $('#flightEnd [data-again]').addEventListener('click', reset);
+  $('#flightEnd [data-again]').addEventListener('click', () => reset());
 
   /* ---------- let: režim Začátečník ---------- */
   // Kam má letadlo mířit? Páka doleva = na obrazovce doleva, ať letí odkudkoli.
@@ -321,6 +452,16 @@ export function createFlight({ onCall, onFire }) {
       const d = Math.sign(input.x), pull = clamp((HOME_R - dist) / 26, -1.1, .9);
       return { a: Math.atan2(rx * d + rz * pull, -rz * d + rx * pull), k: Math.abs(input.x) };
     }
+    if (kind === 'glider' && !s.climbTo && input.thr >= .15) {   // ve stoupáku krouží samo
+      const th = THERMALS.find(([a, b]) => Math.hypot(s.x - a, s.z - b) < TH_R - 1);
+      if (th) {
+        const x = s.x - th[0], z = s.z - th[1], r = Math.hypot(x, z) || 1;
+        if (!s.thDir) { s.thDir = Math.sign(x * Math.sin(s.psi) - z * Math.cos(s.psi)) || 1; say('Stoupák! Nech ho kroužit'); }
+        const pull = clamp((6.5 - r) / 4, -1, 1);
+        return { a: Math.atan2(x / r * s.thDir + z / r * pull, -z / r * s.thDir + x / r * pull), k: 1.25 };
+      }
+      s.thDir = 0;
+    }
     if (input.thr < .15) {           // stažený plyn: navést na dráhu
       if (s.z > -4) return { a: Math.atan2(RUNWAY_Z - 8 - s.z, (s.x < 0 ? -1 : 1) * 34 - s.x), k: 1 };
       const c = Math.cos(s.psi);
@@ -335,7 +476,9 @@ export function createFlight({ onCall, onFire }) {
   function fly(dt) {
     s.air += dt;
     const h = s.y - GEAR, low = input.thr < .15;
-    s.v += (8.6 + 7.5 * input.thr - s.v) * ease(1.1, dt);
+    s.v += (M.v0 + M.vg * input.thr - s.v) * ease(1.1, dt);
+    const glider = kind === 'glider';
+    if (glider && !s.climbTo && !low && h < 5) { setThrottle(0); say('Došla výška, jde na přistání'); }
 
     const w = wantedHeading();
     let turn = 0, err = 0;
@@ -343,7 +486,7 @@ export function createFlight({ onCall, onFire }) {
       err = wrap(w.a - s.psi);
       // Při skoro opačném směru drž jednu stranu, ať necuká.
       if (Math.abs(err) > 2.3 && Math.abs(s.turn) > .15) err = Math.abs(err) * Math.sign(s.turn);
-      const max = s.side === 9 ? 1.6 : 1.15;
+      const max = s.side === 9 ? Math.max(1.6, M.turn) : M.turn;
       turn = clamp(err * 1.9, -max, max) * w.k;
     }
     turn *= clamp(h / 2.5, .25, 1);
@@ -352,47 +495,108 @@ export function createFlight({ onCall, onFire }) {
 
     // svisle
     let vy;
-    if (input.y) s.climbTo = 0;
+    if (input.y && !glider) s.climbTo = 0;
     if (low) {
       s.climbTo = 0;
-      vy = -3.2 + input.y * 3;
+      vy = -M.sink + input.y * 3;
       if (s.z > -6 && input.y >= 0) vy = h < 10 ? 1.5 : 0;                      // nad pilotem a hangárem neklesat
       else if (!input.x && Math.abs(err) > .7 && h < 8 && input.y >= 0) vy = -.4;  // nejdřív dotočit
       if (h < 3.2 && input.y > -.75) vy = Math.max(vy, -(1.25 + h * .62));      // jemné podrovnání
       vy = Math.min(vy, input.y > 0 ? -.55 : -.4);
       if (s.z > -6 && h < 10 && input.y >= 0) vy = 1.5;
     } else {
-      vy = input.y * 6;
-      if (s.climbTo && h < s.climbTo) vy = 3.6; else s.climbTo = 0;
-      if (input.thr < .35 && !s.climbTo) vy -= (.35 - input.thr) * 6;
+      vy = glider ? -.7 - (1 - input.thr) * 1.4 + (input.y > 0 ? input.y * .35 : input.y * 4) + liftAt(s.x, s.z) : input.y * M.climb;
+      if (s.climbTo && h < s.climbTo) vy = glider ? 9 : 3.6;
+      else { if (glider && s.climbTo) say('Naviják tě pustil. Najdi listí'); s.climbTo = 0; }
+      if (!glider && input.thr < .35 && !s.climbTo) vy -= (.35 - input.thr) * 6;
       if (h < 3 && input.y > -.75) vy = Math.max(vy, -.5 * h);
     }
     // Začátečníkovi letadlo samo přeskočí hangár a stromy, pokud ho naplno netlačí dolů.
     const obstacle = Math.hypot(s.x - HANGAR.x, s.z - HANGAR.z) < 27 || Math.hypot(s.x, s.z) > 80;
     if (obstacle && h < 13 && input.y > -.75) vy = Math.max(vy, 5);
-    if (h > 34) vy = Math.min(vy, (40 - h) * .6);
+    const top = glider ? 54 : 34;
+    if (h > top) vy = Math.min(vy, (top + 6 - h) * .6);
+    if (hard && glider && !s.climbTo && s.air > .5) return goFree();   // naviják pustil, dál už sám
     s.vy += (vy - s.vy) * ease(h < 3 ? 6 : 3, dt);
 
     s.x += Math.cos(s.psi) * s.v * dt;
     s.z += Math.sin(s.psi) * s.v * dt;
     s.y += s.vy * dt;
 
-    if (Math.hypot(s.x - HANGAR.x, s.z - HANGAR.z) < HANGAR.r && s.y < HANGAR.h) return crash('hangár');
-    if (Math.hypot(s.x, s.z) > 103 && s.y < 9) return crash('strom');
+    if (hitThings()) return;
     if (s.y <= GEAR && s.vy <= 0) {
       const sink = -s.vy;
       s.y = GEAR; s.vy = 0;
       if (sink > 4) return crash('zem');
-      if (low || input.y < 0 || s.v < 11) {
-        s.touch = { sink, dist: Math.hypot(s.x, s.z - RUNWAY_Z), off: Math.abs(s.z - RUNWAY_Z) > RUNWAY_W / 2 + 1 || Math.abs(s.x) > RUNWAY_LEN / 2, air: s.air };
-        s.mode = 'ground';
-        if (s.air > 2) say(sink < 1 ? 'Ani to nedrnclo' : 'Dosedl');
-      }
+      if (low || input.y < 0 || s.v < 11) touchdown(sink);
     }
+    hoops();
+  }
+  function hitThings() {
+    if (Math.hypot(s.x - HANGAR.x, s.z - HANGAR.z) < HANGAR.r && s.y < HANGAR.h) { crash('hangár'); return true; }
+    const r = Math.hypot(s.x, s.z);
+    if (r > 103 && r < 178 && s.y < 9) { crash('strom'); return true; }
+    return false;
+  }
+  function touchdown(sink) {
+    s.touch = { sink, dist: Math.hypot(s.x, s.z - RUNWAY_Z), off: Math.abs(s.z - RUNWAY_Z) > RUNWAY_W / 2 + 1 || Math.abs(s.x) > RUNWAY_LEN / 2, air: s.air };
+    s.mode = 'ground';
+    s.free = false;
+    sound.play('touch');
+    if (kind === 'glider') setThrottle(0);
+    if (s.air > 2) say(sink < 1 ? 'Ani to nedrnclo' : 'Dosedl');
+  }
+
+  /* ---------- let: režim Modelář ----------
+     Žádná pomoc. Páka naklání letadlo z jeho pohledu, takže při letu k pilotovi
+     zatáčí na obrazovce obráceně. Páka k sobě = čumák nahoru, jako na vysílačce. */
+  const q = new T.Quaternion(), dq = new T.Quaternion(), D = new T.Vector3(), U = new T.Vector3(), R = new T.Vector3(), A = new T.Vector3(), X = new T.Vector3(1, 0, 0);
+  function goFree() {
+    s.free = true;
+    q.setFromEuler(new T.Euler(0, -s.psi, kind === 'glider' ? 0 : .14, 'YZX'));
+  }
+  const expo = (v) => v * Math.abs(v) ** .5;
+  function flyFree(dt) {
+    s.air += dt;
+    const h = s.y - GEAR, glider = kind === 'glider', pull = expo(-input.y);
+    D.set(1, 0, 0).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(0, 0, 1).applyQuaternion(q);
+    const brake = glider ? 1 + (1 - input.thr) * 3.5 : 1;
+    s.v = Math.max(3, s.v + (M.T * input.thr - M.c * brake * s.v * s.v - G * D.y) * dt);
+    // vztlak: v klidu drží směr letu, v náklonu zatáčí a čumák mírně padá
+    const grip = Math.min(1, (s.v / M.vt) ** 2);
+    const load = grip * (Math.sqrt(Math.max(0, 1 - D.y * D.y)) + M.k * (pull > 0 ? pull : pull * .7));
+    A.copy(U).multiplyScalar(G * load); A.y -= G;
+    A.addScaledVector(D, -A.dot(D));
+    A.crossVectors(D, A).divideScalar(s.v);
+    const w = Math.min(A.length(), 3.4);
+    if (w > 1e-5) q.premultiply(dq.setFromAxisAngle(A.normalize(), w * dt));
+    let roll = expo(input.x) * M.roll * Math.max(.35, grip);
+    if (!input.x && U.y > 0) roll += R.y * M.calm * 1.6;       // vzepětí křídla, akrobat ho nemá
+    q.multiply(dq.setFromAxisAngle(X, roll * dt)).normalize();
+
+    D.set(1, 0, 0).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q);
+    s.vy = s.v * D.y + liftAt(s.x, s.z) * (glider && h < 55 ? 1 : 0);
+    s.x += D.x * s.v * dt; s.z += D.z * s.v * dt; s.y += s.vy * dt;
+    s.psi = Math.atan2(D.z, D.x);
+    if (hitThings()) return;
+    const dist = Math.hypot(s.x, s.z);
+    if (dist > 190 || s.y > 150) return crash('signál');
+    if (dist > 112 && (s.far -= dt) <= 0) { say('Vrať ho, ztrácíš signál'); s.far = 4; }
+    if (s.y <= GEAR && s.vy <= 0) {
+      const sink = -s.vy;
+      s.y = GEAR;
+      if (sink > 3.8 || U.y < .7 || D.y < -.4) return crash('zem');
+      touchdown(sink);
+      s.vy = 0;
+    }
+    hoops();
+  }
+  function hoops() {
     for (const r of rings) {
       if (!r.got && r.m.position.distanceTo(plane.group.position) < 4.6) {
         r.got = true; s.got++;
         store.set({ rings: store.get().rings + 1 });
+        sound.play('hoop');
         say(s.got === rings.length ? 'Všechny kruhy! Kdo to tu řídí?' : `Kruh ${s.got} z ${rings.length}`);
       }
     }
@@ -413,8 +617,10 @@ export function createFlight({ onCall, onFire }) {
     s.x += Math.cos(s.psi) * s.v * dt;
     s.z += Math.sin(s.psi) * s.v * dt;
     if (Math.hypot(s.x, s.z) > 100 || Math.hypot(s.x - HANGAR.x, s.z - HANGAR.z) < HANGAR.r - 2) return crash('pojíždění');
-    if (go && s.v > 7.6) {
-      s.mode = 'air'; s.air = 0; s.climbTo = 9; s.vy = 1.5; s.touch = null; s.appDir = 0;
+    const manual = hard && kind !== 'glider';
+    if (go && (manual ? s.v > M.vt && (input.y < -.2 || s.v > M.vt * 1.4) : s.v > M.up)) {
+      s.mode = 'air'; s.air = 0; s.climbTo = kind === 'glider' ? 28 : 9; s.vy = 1.5;
+      if (manual) { s.climbTo = 0; s.y += .05; goFree(); } s.touch = null; s.appDir = 0;
       s.t = 0;
       say('Letíš!', 1.6);
     } else if (!go && s.touch && s.v < .3) {
@@ -436,6 +642,11 @@ export function createFlight({ onCall, onFire }) {
     const tip = stars === 3 ? 'Firma mezitím přežila.' : !soft ? 'Těsně nad zemí zkus páku lehce nahoru.' : 'Křížek je uprostřed dráhy.';
     box.querySelector('p').textContent = `${where} ${tip}`;
     $('#surprise').hidden = store.get().board;   // dokud nástěnku neviděl
+    const pr = progress(SKY, store.get().flights), rk = box.querySelector('.rank');
+    rk.textContent = pr.text;
+    rk.classList.toggle('up', pr.up);
+    sound.play('land');
+    if (pr.up) sound.play('up');
     box.hidden = false;
   }
 
@@ -444,7 +655,8 @@ export function createFlight({ onCall, onFire }) {
     s.mode = 'crash'; s.wait = 2.6; s.y = Math.max(s.y, .5);
     $('#phone').hidden = true;
     store.set({ crashes: store.get().crashes + 1 });
-    say('Nic, co by nespravilo lepidlo.', 3);
+    say(why === 'signál' ? 'Našel ho houbař. Lepidlo máme.' : 'Nic, co by nespravilo lepidlo.', 3);
+    sound.play('crash');
     hint('Lepím…');
     $('#tx').className = '';
     navigator.vibrate?.(80);
@@ -467,12 +679,14 @@ export function createFlight({ onCall, onFire }) {
   function phone(dt) {
     if (s.mode !== 'air') return;
     if (s.callLeft > 0) {
+      if (Math.ceil(s.callLeft / 1.6) !== Math.ceil((s.callLeft - dt) / 1.6)) sound.play('ring');
       s.callLeft -= dt;
       if (s.callLeft <= 0) { $('#phone').hidden = true; say('Zavolá znovu. Určitě.', 2); }
     } else if ((callIn -= dt) <= 0 && input.thr > .15) {   // při přistání nerušit
       callIn = 35 + Math.random() * 35;
       s.callLeft = 8;
       trouble = TROUBLES[Math.floor(Math.random() * TROUBLES.length)];
+      sound.play('ring');
       onCall();                        // od téhle chvíle je tlačítko ve věži červené
       $('#caller').textContent = `Volá: ${DEPTS[trouble.d]}`;
       $('#phone').hidden = false;
@@ -482,13 +696,27 @@ export function createFlight({ onCall, onFire }) {
   function hints() {
     const tx = $('#tx');
     let c = '', t = '';
-    if (s.mode === 'ground' && !s.touch) { if (input.thr <= .25) { c = 't-up'; t = 'Přidej plyn nahoru'; } else t = 'Rozjíždí se…'; }
-    else if (s.mode === 'ground') t = input.thr > .06 ? 'Ještě jedno kolo?' : 'Dojíždí…';
-    else if (s.mode === 'air') {
-      if (input.thr < .15) t = s.y - GEAR < 4 ? 'Páka lehce nahoru = jemnější dosednutí' : 'Klesá na dráhu';
-      else if (!s.usedStick && s.air > 2) { c = 't-stick'; t = 'Tady zatáčíš a stoupáš'; }
-      else if (s.air > 7) t = 'Přistát? Stáhni plyn dolů';
+    const glider = kind === 'glider';
+    if (s.mode === 'ground' && !s.touch) {
+      if (input.thr <= .25) { c = 't-up'; t = glider ? 'Páčku nahoru, naviják tě vytáhne' : hard ? 'Plyn nahoru a pak páku k\u00a0sobě' : 'Přidej plyn nahoru'; }
+      else t = hard && !glider ? 'Páku k\u00a0sobě!' : 'Rozjíždí se…';
+    } else if (s.mode === 'ground') t = input.thr > .06 ? 'Ještě jedno kolo?' : 'Dojíždí…';
+    else if (s.mode === 'air' && s.free) {
+      const toMe = -(s.x * Math.cos(s.psi) + s.z * Math.sin(s.psi)) / (Math.hypot(s.x, s.z) || 1);
+      if (s.air < 5) t = glider ? 'Teď už řídíš ty' : 'Páka k\u00a0sobě = nahoru';
+      else if (toMe > .6) t = 'Letí k\u00a0tobě: zatáčení je obráceně';
+      else if (glider && liftAt(s.x, s.z) > .5) t = 'Stoupák! Kroužit!';
+    } else if (s.mode === 'air') {
+      if (glider && s.climbTo) t = 'Naviják táhne…';
+      else if (input.thr < .15) t = s.y - GEAR < 4 ? 'Páka lehce nahoru = jemnější dosednutí' : 'Klesá na dráhu';
+      else if (!s.usedStick && s.air > (glider ? 5 : 2)) { c = 't-stick'; t = glider ? 'Zatoč do točícího se listí' : 'Tady zatáčíš a stoupáš'; }
+      else if (glider && s.thDir) t = 'Stoupá samo. Ven? Zatoč';
+      else if (s.air > 7) t = glider ? 'Přistát? Páčku dolů' : 'Přistát? Stáhni plyn dolů';
     }
+    const setup = $('#setup'), offer = s.mode === 'ground' && !s.touch && s.v < .5 && input.thr < .06 && store.get().flights > 0;
+    if (setup.hidden === offer) setup.hidden = !offer;
+    const label = `${M.name} · ${hard ? 'Modelář' : 'Začátečník'}`;
+    if (setup.textContent !== label) setup.textContent = label;
     if (tx.className !== c) tx.className = c;
     if (s.mode !== 'crash') hint(t);
   }
@@ -508,9 +736,15 @@ export function createFlight({ onCall, onFire }) {
     const pitchTo = s.mode === 'air' ? clamp(Math.atan2(s.vy, s.v) + (input.thr < .15 && s.y < 4 ? .12 : 0), -.7, .6) : .07;
     s.pitch += (pitchTo - s.pitch) * ease(7, dt);
     const wob = s.mode === 'air' ? Math.sin(s.t * 2.3) * .03 : 0;
-    g.rotation.set(s.mode === 'air' ? clamp(s.turn * .85, -.95, .95) + wob : 0, -s.psi, s.pitch);
-    plane.prop.rotation.x += dt * (s.mode === 'crash' ? 0 : 6 + input.thr * 60);
-    plane.blade.visible = input.thr < .5;
+    if (s.free) g.quaternion.copy(q);
+    else g.rotation.set(s.mode === 'air' ? clamp(s.turn * .85, -.95, .95) + wob : 0, -s.psi, s.pitch);
+    if (plane.prop) {
+      plane.prop.rotation.x += dt * (s.mode === 'crash' ? 0 : 6 + input.thr * 60);
+      plane.blade.visible = input.thr < .5;
+    }
+    if (thermal.visible) swirl(performance.now() / 1000);
+    if (s.mode === 'crash' || s.mode === 'done' || paused) sound.quiet();
+    else sound.engine(input.thr, s.v, Math.hypot(s.x, s.y, s.z), kind === 'glider', M.tone);
 
     shadow.position.set(s.x, .07, s.z);
     shadow.rotation.y = -s.psi;
@@ -533,7 +767,7 @@ export function createFlight({ onCall, onFire }) {
     const flat = Math.hypot(look.x - EYE.x, look.z - EYE.z);
     if (flat < 5) cam.position.z += 5 - flat;
     cam.lookAt(look);
-    const d = cam.position.distanceTo(look), span = 7.5 + d * .1;
+    const d = cam.position.distanceTo(look), span = 7.5 + d * (s.free ? .06 : .1) + (kind === 'glider' ? 3 : 0);
     const f = clamp(2 * Math.atan(span / 2 / d / cam.aspect) * 180 / Math.PI, 13, 62);
     fov += (f - fov) * ease(4, dt);
     cam.fov = fov;
@@ -550,12 +784,14 @@ export function createFlight({ onCall, onFire }) {
     rc.clearRect(0, 0, 168, 168);
     rc.fillStyle = '#d6f5bd';
     rc.fillRect(X(-RUNWAY_LEN / 2), Y(RUNWAY_Z) - 6, RUNWAY_LEN * k, 12);
+    if (thermal.visible) { rc.fillStyle = '#ffffffb0'; for (const [x, z] of THERMALS) { rc.beginPath(); rc.arc(X(x), Y(z), TH_R * k, 0, 7); rc.fill(); } }
     rc.fillStyle = '#ffc81f';
     for (const r of rings) if (!r.got) { rc.beginPath(); rc.arc(X(r.m.position.x), Y(r.m.position.z), 4, 0, 7); rc.fill(); }
     rc.fillStyle = '#16324a';
     rc.beginPath(); rc.arc(84, 96, 6, 0, 7); rc.fill();
     rc.save();
-    rc.translate(X(s.x), Y(s.z)); rc.rotate(s.psi);
+    const far = Math.min(1, 74 / (Math.hypot(s.x, s.z) || 1));   // dál než mapka = šipka na okraji
+    rc.translate(X(s.x * far), Y(s.z * far)); rc.rotate(s.psi);
     rc.fillStyle = '#d8392b'; rc.strokeStyle = '#fff'; rc.lineWidth = 3;
     rc.beginPath(); rc.moveTo(15, 0); rc.lineTo(-10, -10); rc.lineTo(-5, 0); rc.lineTo(-10, 10); rc.closePath(); rc.stroke(); rc.fill();
     rc.restore();
@@ -565,10 +801,11 @@ export function createFlight({ onCall, onFire }) {
     s.t += dt;
     if (keys.has('KeyW')) setThrottle(input.thr + dt * 1.2);
     if (keys.has('KeyS')) setThrottle(input.thr - dt * 1.2);
-    if (s.mode === 'air') fly(dt);
+    if (s.mode === 'air') s.free ? flyFree(dt) : fly(dt);
     else if (s.mode === 'ground') roll(dt);
     else if (s.mode === 'crash') tumble(dt);
     phone(dt);
+    if (kind === 'glider' && s.mode === 'air' && !s.climbTo && s.vy > .6 && (s.beep -= dt) <= 0) { sound.vario(s.vy); s.beep = clamp(.75 - s.vy * .15, .22, .7); }
     if (sayT > 0 && (sayT -= dt) <= 0) say('');
   }
   function tick(now) {
@@ -585,7 +822,9 @@ export function createFlight({ onCall, onFire }) {
 
   return {
     start() { this.stop(); on = true; reset(); last = performance.now(); raf = requestAnimationFrame(tick); },
-    stop() { on = false; cancelAnimationFrame(raf); },
+    stop() { on = false; cancelAnimationFrame(raf); sound.quiet(); },
+    // poloha v režimu Modelář (náklon vpravo +, up = 1 je vzpřímeně)
+    att() { return { bank: Math.asin(clamp(-R.set(0, 0, 1).applyQuaternion(q).y, -1, 1)), up: U.set(0, 1, 0).applyQuaternion(q).y }; },
     state: s, input, step, reset, setThrottle, setStick, ring() { callIn = 0; },
   };
 }

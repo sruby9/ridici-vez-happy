@@ -77,9 +77,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 .pilot{width:74px;flex:none;margin-bottom:-6px}
 .under .btn{margin-bottom:8px}
 #home>footer{width:100%;text-align:center;color:#fff}
-#records{display:flex;justify-content:center;gap:8px}
-#records div{flex:1;max-width:120px;background:#0f3527;border-radius:12px;padding:7px 4px}
-#records dt{font-size:13px;line-height:1.15}#records dd{font:800 25px/1.05 BC}
+#records{display:flex;justify-content:center;gap:8px;max-width:360px;margin:auto}
+#records div{flex:1;background:#0f3527;border-radius:12px;padding:7px 6px;display:flex;flex-direction:column;justify-content:space-between}
+#records small{font-size:13px;line-height:1.2}#records b{font:800 21px/1 BC;color:#ffe07a;margin:2px 0;text-wrap:balance}
 .fine{font-size:13px;margin-top:8px;color:#fff;text-shadow:0 1px 2px #0f3527,0 0 6px #0f3527}
 .fine button{text-decoration:underline;padding:6px 4px;margin:-6px 0}
 
@@ -97,6 +97,11 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 .wish .pin{background:var(--green);box-shadow:inset 0 5px 0 #4fd077,0 4px 0 #0003}
 .surprise{background:var(--red);box-shadow:0 5px 0 #8a1c13;margin-bottom:14px}
 
+.snd{position:absolute;z-index:4;left:12px;top:calc(12px + var(--st));width:46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.snd svg{width:27px}.snd .x,.snd.off .w{display:none}.snd.off .x{display:block}.snd.off{background:#5e6b75}
+#view .snd{top:calc(64px + var(--st))}
+#choose{position:absolute;right:16px;bottom:calc(20px + var(--sb));width:158px}
+
 /* karty */
 .sheet-wrap{position:absolute;inset:0;z-index:20;background:#0b2233a8;display:grid;place-items:center;padding:calc(12px + var(--st)) 16px calc(12px + var(--sb))}
 .sheet-wrap.low{background:none;align-items:end}
@@ -110,7 +115,18 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 #verdict strong{display:block;text-align:center;font:800 32px/1 BC;margin:8px 0 12px;color:var(--green)}
 #verdict.bad strong{color:var(--red)}#verdict.bad .btn{background:var(--red);box-shadow:0 5px 0 #8a1c13}
 
+.rank{font:700 19px/1.15 BC!important;color:#5e6b75}.rank.up{font-size:26px!important;color:var(--red)}
+#picker{z-index:30}#picker .sheet{padding:18px 16px 10px}
+#models{display:grid;gap:8px}
+#models button{display:flex;align-items:center;gap:12px;text-align:left;padding:8px 10px;border-radius:14px;background:#efe6d0;font-size:15px;line-height:1.2;min-height:66px}
+#models svg{width:92px;flex:none}#models b{display:block;font:800 23px/1.05 BC}
+#models [aria-checked=true]{background:#bfe7f7;box-shadow:inset 0 0 0 4px var(--ink)}
+#modes{display:flex;gap:6px;background:#efe6d0;border-radius:14px;padding:5px;margin:12px 0 8px}
+#modes button{flex:1;min-height:44px;border-radius:10px;font:700 21px BC}#modes [aria-checked=true]{background:var(--ink);color:#fff}
+.sheet #modeText{font-size:15.500px;line-height:1.25;min-height:58px;margin-bottom:8px}
+
 /* létání */
+#setup{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fffaf0;border-radius:14px;padding:0 18px;min-height:46px;font:700 19px BC;white-space:nowrap;box-shadow:0 4px 0 #0b223344}
 #flight{background:#63c1ee;display:flex;flex-direction:column;touch-action:none}
 #view{position:relative;flex:1;min-height:0;overflow:hidden}
 #gl{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -143,7 +159,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 #tx.t-up #throttle{animation:glow .8s infinite alternate}#tx.t-stick #stick{animation:glow .8s infinite alternate}
 @keyframes glow{to{box-shadow:inset 0 0 0 4px #0c161e,0 0 0 6px var(--yel)}}
 .stars{display:flex;justify-content:center;gap:6px;margin-bottom:6px}.stars svg{width:44px}
-.sheet-wrap.low .sheet{padding:16px 20px 12px}
+.sheet-wrap.low .sheet{padding:14px 20px 8px}.low .sheet p{margin-bottom:10px}
 
 /* hašení */
 #fire{background:#33475a;display:flex;flex-direction:column;gap:8px;padding:calc(10px + var(--st)) 10px calc(8px + var(--sb));touch-action:none}
@@ -184,5 +200,5 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 #turn{display:none;position:absolute;inset:0;z-index:99;background:var(--yel);place-items:center;text-align:center;font:800 30px BC;padding:30px}
 @media(orientation:landscape) and (max-height:480px){#app{max-width:none}#turn{display:grid}}
 @media(max-height:620px){.pilot{width:58px}.plate{border-width:8px}#throttle{height:124px}#stick{width:124px;height:124px}#stick .knob{left:32px;top:32px}
-  .how{gap:5px}.sheet h2{font-size:29px}#auditList li{min-height:36px}#auditList{min-height:324px}}
+  .how{gap:5px}.sheet h2{font-size:29px}#auditList li{min-height:36px}#auditList{min-height:324px}#models button{min-height:58px;padding-block:5px}}
 @media(prefers-reduced-motion:reduce){.rain,.snow,.sock,#giftBtn,.red .bolt{animation:none!important}}

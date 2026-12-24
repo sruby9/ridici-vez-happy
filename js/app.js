@@ -1,5 +1,7 @@
 import { store } from './store.js';
 import { CHECKS, nbsp } from './texts.js';
+import { sound } from './sound.js';
+import { SKY, FIRM, rank } from './ranks.js';
 import { createFire } from './fire.js';
 
 const $ = (s) => document.querySelector(s);
@@ -19,6 +21,7 @@ $('#giftBtn').addEventListener('click', () => {
   const g = $('#gift');
   if (g.classList.contains('open')) return;
   g.classList.add('open');
+  setTimeout(() => sound.play('gift'), 60);
   if (!calmMotion) {
     const colors = ['#ffd23f', '#d8392b', '#fff', '#1fa64a', '#63c1ee'];
     for (let i = 0; i < 44; i++) {
@@ -56,11 +59,10 @@ function goHome() {
   setColor(store.get().color);
   const s = store.get();
   const rec = [
-    ['Přistání', s.flights],
-    ['Nejblíž křížku', s.bestDist == null ? '–' : `${Math.round(s.bestDist)} m`],
-    ['Uhašeno směn', s.saves],
+    ['Na obloze', rank(SKY, s.flights), `Přistání: ${s.flights}`, s.bestDist == null ? '' : `Od křížku: ${Math.round(s.bestDist)}\u00a0m`],
+    ['Ve firmě', rank(FIRM, s.saves), `Uhašeno: ${s.saves}`, s.saves ? `Klid: ${s.bestCalm}\u00a0%` : ''],
   ];
-  $('#records').innerHTML = rec.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
+  $('#records').innerHTML = rec.map(([k, r, a, b]) => `<div><small>${k}</small><b>${r}</b><small>${a}${b ? `<br>${b}` : ''}</small></div>`).join('');
   $('#toHangar').hidden = !s.flights;
   $('#audit').hidden = true;
   show('home');
@@ -86,6 +88,7 @@ let busy = false;
 $('#big').addEventListener('click', () => {
   if (busy) return;
   busy = true;
+  sound.play('press');
   $('#big').classList.add('down');
   setTimeout(() => {
     busy = false;
@@ -101,7 +104,7 @@ $('#big').addEventListener('click', () => {
   const off = () => clearTimeout(timer);
   t.addEventListener('pointerdown', () => {
     off();
-    timer = setTimeout(() => setColor(store.get().color === 'red' ? 'green' : 'red'), 1000);
+    timer = setTimeout(() => { sound.play('press'); setColor(store.get().color === 'red' ? 'green' : 'red'); }, 1000);
   });
   for (const e of ['pointerup', 'pointercancel', 'pointerleave']) t.addEventListener(e, off);
 }
@@ -118,6 +121,7 @@ $('#check').addEventListener('click', () => {
     s.textContent = nbsp(pick(lines));
     li.append(b, s);
     list.append(li);
+    sound.play('tick');
   }, i * 320));
   setTimeout(() => {
     const red = Math.random() < .4;
@@ -125,6 +129,7 @@ $('#check').addEventListener('click', () => {
     v.classList.toggle('bad', red);
     v.querySelector('strong').textContent = red ? 'Máme průšvih' : 'Všechno je OK';
     v.hidden = false;
+    sound.play(red ? 'bad' : 'ok');
   }, 3000);
 });
 $('#verdict button').addEventListener('click', () => { $('#audit').hidden = true; });
@@ -140,6 +145,33 @@ function openHangar() {
 }
 $('#toHangar').addEventListener('click', openHangar);
 $('#surprise').addEventListener('click', openHangar);
+
+/* ---------- výběr letadla a režimu ---------- */
+const MODE_TEXT = {
+  easy: 'Letadlo se samo srovná a letí tam, kam ukážeš.',
+  hard: 'Bez pomoci. Páka k\u00a0sobě = nahoru. Když letí k\u00a0tobě, zatáčení je obráceně.',
+};
+function drawPicker() {
+  const s = store.get();
+  for (const b of document.querySelectorAll('#models button')) b.setAttribute('aria-checked', b.dataset.model === s.model);
+  for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-checked', b.dataset.mode === s.mode);
+  $('#modeText').textContent = MODE_TEXT[s.mode];
+}
+function openPicker() { drawPicker(); $('#picker').hidden = false; }
+for (const b of document.querySelectorAll('#models button, #modes button')) b.addEventListener('click', () => {
+  store.set(b.dataset.model ? { model: b.dataset.model } : { mode: b.dataset.mode });
+  sound.play('tick');
+  drawPicker();
+});
+$('#choose').addEventListener('click', openPicker);
+$('#setup').addEventListener('click', openPicker);
+$('#pickGo').addEventListener('click', () => { $('#picker').hidden = true; startFlight(); });
+$('#pickNo').addEventListener('click', () => { $('#picker').hidden = true; if (screen === 'flight') flight.start(); });
+
+/* ---------- zvuk ---------- */
+const drawSound = () => { for (const b of document.querySelectorAll('.snd')) { b.classList.toggle('off', sound.muted); b.setAttribute('aria-label', sound.muted ? 'Zapnout zvuk' : 'Vypnout zvuk'); } };
+for (const b of document.querySelectorAll('.snd')) b.addEventListener('click', () => { sound.toggle(); drawSound(); sound.play('ok'); });
+drawSound();
 
 /* ---------- 3. a 4. hry ---------- */
 async function startFlight() {
@@ -168,4 +200,4 @@ document.addEventListener('dblclick', (e) => e.preventDefault());
 // Adresa s #darek ukáže dárek znovu zabalený.
 if (location.hash === '#darek' || !store.get().gift) show('gift'); else goHome();
 
-window.vez = { get flight() { return flight; }, fire, setColor };
+window.vez = { sound, store, get flight() { return flight; }, fire, setColor };

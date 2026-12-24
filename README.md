@@ -11,6 +11,8 @@ Adresa s `#darek` na konci ukáže dárek znovu zabalený.
 - `js/app.js`: dárek a hlavní obrazovka
 - `js/flight.js`: létání (Three.js)
 - `js/fire.js`: hašení průšvihů
+- `js/ranks.js`: hodnosti
+- `js/sound.js`: zvuky skládané v prohlížeči
 - `js/store.js`: postup v localStorage
 
 Písma Barlow a Barlow Condensed (SIL OFL 1.1), Three.js 0.170 (MIT, `vendor/`).

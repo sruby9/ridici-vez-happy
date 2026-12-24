@@ -1,3 +1,5 @@
+import { sound } from './sound.js';
+import { FIRM, progress } from './ranks.js';
 import { store } from './store.js';
 import { DEPTS, TROUBLES, BONUS, nbsp } from './texts.js';
 
@@ -113,12 +115,14 @@ export function createFire({ onWin, onFly }) {
     solved++;
     calm = Math.min(100, calm + (inc.type === 'bonus' ? 15 : inc.tr.big ? 4 : 2));
     note(r, how || (inc.type === 'bonus' ? 'Zbývá doladit detaily' : inc.tr.ok));
+    sound.play('pop');
     navigator.vibrate?.(15);
   }
   function expire(inc) {
     const r = inc.room;
     if (inc.type !== 'job') return clear(r);
     calm -= 11;
+    sound.play('spread');
     clear(r);
     note(r, 'Šíří se to!', true);
     put(r, 'job', inc.tr);
@@ -173,6 +177,7 @@ export function createFire({ onWin, onFly }) {
       if (!over) return;
       if (over.busy > 0) {
         over.el.classList.remove('no'); void over.el.offsetWidth; over.el.classList.add('no');
+        sound.play('no');
         return;
       }
       over.busy = BUSY;
@@ -180,6 +185,7 @@ export function createFire({ onWin, onFly }) {
     } else if (inc.type === 'ask') {
       clear(inc.room);
       chat = CHAT;
+      sound.play('blah');
       $('#chat').hidden = false;
     } else if (inc.type === 'bonus' || !inc.tr.big) solve(inc);
   });
@@ -247,6 +253,12 @@ export function createFire({ onWin, onFly }) {
     box.querySelector('p').textContent = win
       ? `Vyřešených průšvihů: ${solved}. Klid firmy: ${Math.round(calm)}\u00a0%. Tlačítko je zase zelené.`
       : `Vydrželo to ${Math.round(time)} s. Program porady: proč máme tolik porad.`;
+    sound.play(win ? 'win' : 'lose');
+    const pr = progress(FIRM, store.get().saves), rk = box.querySelector('.rank');
+    rk.hidden = !win;
+    rk.textContent = pr.text;
+    rk.classList.toggle('up', pr.up);
+    if (win && pr.up) sound.play('up');
     const b = box.querySelector('[data-main]');
     b.textContent = win ? 'Jdu létat' : 'Zkusit znovu';
     b.onclick = win ? onFly : run;
