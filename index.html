@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<title>Řídicí věž</title>
+<meta name="claude:search" content="Mobilní hra Řídicí věž v češtině. Jedno velké tlačítko: zelené spustí 3D létání s RC modelem letadla, červené hašení firemních průšvihů na čas. Ilustrovaná hra na výšku telefonu, začíná rozbalením dárku.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#16324a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Řídicí věž">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+
+<!-- 1. DÁREK -->
+<section id="gift" class="screen" hidden>
+  <div class="snow" aria-hidden="true"></div>
+  <button id="giftBtn" aria-label="Rozbalit dárek">
+    <svg viewBox="0 0 320 330" aria-hidden="true">
+      <ellipse cx="160" cy="312" rx="140" ry="14" fill="#0b2233"/>
+      <g class="g-box">
+        <path d="M38 138h244v164a10 10 0 0 1-10 10H48a10 10 0 0 1-10-10z" fill="#d8392b"/>
+        <path d="M200 138h82v164a10 10 0 0 1-10 10h-72z" fill="#b92a20"/>
+        <path d="M138 138h44v174h-44z" fill="#ffd23f"/>
+        <path d="M38 138h244v16H38z" fill="#8f1d16" opacity=".45"/>
+        <g fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".85"><path d="M86 173V199" transform="rotate(0 86 186)"/><path d="M86 173V199" transform="rotate(60 86 186)"/><path d="M86 173V199" transform="rotate(120 86 186)"/><path d="M234 173V199" transform="rotate(0 234 186)"/><path d="M234 173V199" transform="rotate(60 234 186)"/><path d="M234 173V199" transform="rotate(120 234 186)"/><path d="M66 219V245" transform="rotate(0 66 232)"/><path d="M66 219V245" transform="rotate(60 66 232)"/><path d="M66 219V245" transform="rotate(120 66 232)"/><path d="M252 219V245" transform="rotate(0 252 232)"/><path d="M252 219V245" transform="rotate(60 252 232)"/><path d="M252 219V245" transform="rotate(120 252 232)"/></g>
+      </g>
+      <g class="g-lid">
+        <rect x="24" y="96" width="272" height="48" rx="8" fill="#ea4a3a"/>
+        <path d="M200 96h88a8 8 0 0 1 8 8v32a8 8 0 0 1-8 8h-88z" fill="#cb3326"/>
+        <path d="M134 96h52v48h-52z" fill="#ffe07a"/>
+        <path d="M160 94C120 96 62 84 70 46c8-34 70-10 90 48z" fill="#ffd23f"/>
+        <path d="M160 94c40 2 98-10 90-48-8-34-70-10-90 48z" fill="#ffd23f"/>
+        <path d="M150 86C126 82 88 74 92 54c5-17 40-2 58 32zM170 86c24-4 62-12 58-32-5-17-40-2-58 32z" fill="#d99a10"/>
+        <rect x="140" y="70" width="40" height="34" rx="12" fill="#ffe07a"/>
+      </g>
+    </svg>
+    <span class="tag"><b>Veselé Vánoce, tati!</b>Po 18 letech řízení firmy konečně dostáváš to tlačítko.</span>
+  </button>
+  <p class="gift-hint">Klepni a rozbal</p>
+</section>
+
+<!-- 2. HLAVNÍ OBRAZOVKA -->
+<section id="home" class="screen" hidden>
+  <svg class="land" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <g class="sunny">
+      <circle cx="350" cy="52" r="34" fill="#ffe07a"/>
+      <g fill="#fff"><path d="M-14 74a18 18 0 0 1 22-18 26 26 0 0 1 48 0 17 17 0 0 1 10 32H0a16 16 0 0 1-14-14z"/><path d="M322 158a16 16 0 0 1 22-15 24 24 0 0 1 44 2 15 15 0 0 1 10 28h-64a14 14 0 0 1-12-15z" opacity=".85"/></g>
+    </g>
+    <g class="stormy">
+      <g fill="#26323f"><path d="M-20-20h430v110H-20z"/><circle cx="20" cy="84" r="38"/><circle cx="86" cy="94" r="46"/><circle cx="164" cy="88" r="50"/><circle cx="244" cy="96" r="46"/><circle cx="318" cy="88" r="48"/><circle cx="384" cy="80" r="42"/></g>
+      <path class="bolt" d="M30 118l-22 56h22l-14 52 48-72H42l16-36z" fill="#ffe07a"/>
+      <path class="bolt b2" d="M362 118l-20 48h20l-12 44 42-62h-20l12-30z" fill="#ffe07a"/>
+    </g>
+  </svg>
+  <svg class="land" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path class="hill1" d="M0 560c60-50 120-50 190-14 70-44 130-40 200 6v300H0z"/>
+    <path class="hill2" d="M0 640c90-40 250-44 390 0v210H0z"/>
+    <path class="strip" d="M150 850l30-212h30l44 212z"/>
+    <g transform="translate(316 566)"><path d="M0 74V0" stroke="#fff" stroke-width="4"/><path class="sock" d="M0 2l44 8v10L0 26z" fill="#ff7a2f"/></g>
+  </svg>
+  <div class="rain" aria-hidden="true"></div>
+
+  <header>
+    <h1 id="title">Řídicí věž</h1>
+    <p id="state" aria-live="polite"></p>
+  </header>
+
+  <div class="stage">
+    <div class="plate">
+      <i></i><i></i><i></i><i></i>
+      <button id="big"><span id="bigLabel"></span></button>
+    </div>
+    <svg id="orbit" viewBox="0 0 120 52" aria-hidden="true">
+      <path d="M6 8l12-2 12 18H12z" fill="#d8392b"/>
+      <path d="M10 22h72c14 0 24 4 28 10 0 6-12 10-30 10-28 0-50-6-70-12z" fill="#fff"/>
+      <path d="M12 30c20 6 42 12 68 12 18 0 30-4 30-10z" fill="#d8392b"/>
+      <path d="M58 22l6-10h16l10 12z" fill="#7cc7ee"/>
+      <rect x="44" y="8" width="50" height="8" rx="4" fill="#ffd23f"/>
+      <path d="M74 40l-4 8M88 40l4 8" stroke="#1c2b38" stroke-width="3"/><circle cx="70" cy="48" r="4" fill="#1c2b38"/><circle cx="92" cy="48" r="4" fill="#1c2b38"/>
+      <ellipse class="prop" cx="113" cy="32" rx="2.5" ry="17" fill="#1c2b38" opacity=".55"/>
+    </svg>
+  </div>
+
+  <div class="under">
+    <svg class="pilot" viewBox="0 0 90 130" aria-hidden="true">
+      <path d="M28 88h34v36H50V100h-9v24H28z" fill="#24435c"/>
+      <path d="M22 52q23-12 46 0l6 40H16z" fill="#ff7a2f"/>
+      <circle cx="45" cy="32" r="19" fill="#f4c79c"/>
+      <path d="M24 28q2-22 21-22t21 22z" fill="#24435c"/><path d="M44 26h34q0-7-14-8z" fill="#1a3042"/>
+      <rect x="29" y="30" width="15" height="9" rx="4" fill="#1a2733"/><rect x="47" y="30" width="15" height="9" rx="4" fill="#1a2733"/>
+      <path d="M39 45q7 5 13 0" stroke="#8a4c2b" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+      <rect x="25" y="70" width="40" height="22" rx="5" fill="#dfe6ea"/><circle cx="35" cy="81" r="4" fill="#1a2733"/><circle cx="55" cy="81" r="4" fill="#1a2733"/><path d="M60 71l12-34" stroke="#dfe6ea" stroke-width="3"/>
+      <path d="M20 58q-8 22 8 26M70 58q8 22-8 26" stroke="#e5651d" stroke-width="10" fill="none" stroke-linecap="round"/>
+    </svg>
+    <button id="check" class="btn dark">Zkontrolovat firmu</button>
+    <button id="toHangar" class="btn" hidden><svg viewBox="0 0 48 34" aria-hidden="true"><path d="M3 34V20a21 18 0 0 1 42 0v14z" fill="#fff"/><path d="M11 34V21a13 11 0 0 1 26 0v13z" fill="#16324a"/></svg>Hangár</button>
+  </div>
+
+  <footer>
+    <dl id="records"></dl>
+    <p class="fine">Stav firmy si appka vymýšlí</p>
+  </footer>
+
+  <div id="audit" class="sheet-wrap" hidden>
+    <div class="sheet clip"><h2>Kontrola firmy</h2><ul id="auditList"></ul>
+      <div id="verdict" hidden><strong></strong><button class="btn">Beru na vědomí</button></div></div>
+  </div>
+</section>
+
+<!-- 5. HANGÁR S NÁSTĚNKOU -->
+<section id="hangar" class="screen" hidden>
+  <svg class="land" viewBox="0 0 390 844" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#b94a35" d="M0 0h390v844H0z"/>
+    <g stroke="#a33d2a" stroke-width="5"><path d="M39 0v700M91 0v700M143 0v700M195 0v700M247 0v700M299 0v700M351 0v700"/></g>
+    <path fill="#8d9aa4" d="M0 690h390v154H0z"/><path fill="#7d8b96" d="M0 690h390v12H0z"/>
+    <g transform="translate(70 690) scale(2.1)"><ellipse cx="66" cy="54" rx="56" ry="5" fill="#66737e"/><path d="M6 8l12-2 12 18H12z" fill="#d8392b"/><path d="M10 22h72c14 0 24 4 28 10 0 6-12 10-30 10-28 0-50-6-70-12z" fill="#fff"/><path d="M12 30c20 6 42 12 68 12 18 0 30-4 30-10z" fill="#d8392b"/><path d="M58 22l6-10h16l10 12z" fill="#7cc7ee"/><rect x="44" y="8" width="50" height="8" rx="4" fill="#ffd23f"/><path d="M74 40l-4 8M88 40l4 8" stroke="#1c2b38" stroke-width="3"/><circle cx="70" cy="49" r="4.500" fill="#1c2b38"/><circle cx="92" cy="49" r="4.500" fill="#1c2b38"/><rect x="111" y="15" width="3.500" height="34" rx="1.700" fill="#1c2b38"/><text x="24" y="31" font-family="BC,sans-serif" font-weight="800" font-size="8" fill="#16324a">OK-SRUB</text></g>
+  </svg>
+  <button class="back" data-home>Zpět do věže</button>
+  <div class="board">
+    <figure id="polaroid"><img id="photo" alt="Fotka na nástěnce"><i class="pin"></i></figure>
+    <p class="wish"><i class="pin"></i>Veselé Vánoce a&nbsp;pevné nervy</p>
+  </div>
+</section>
+
+<!-- 3. LETIŠTĚ -->
+<section id="flight" class="screen" hidden>
+  <div id="view"><canvas id="gl"></canvas>
+    <button class="back" data-home>Zpět do věže</button>
+    <canvas id="radar" width="168" height="168" aria-hidden="true"></canvas>
+    <p id="alt"></p>
+    <p id="msg" role="status"></p>
+    <div id="phone" hidden><div class="who"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M9 5l7 1 2 9-5 3c2 4 5 7 9 9l3-5 9 2 1 7c-1 3-4 4-7 4C15 34 6 25 5 12c0-3 1-6 4-7z" fill="#fff"/></svg><span><b>Máš minutku?</b><small id="caller"></small></span></div>
+      <div class="pick"><button id="decline">Odmítnout</button><button id="answer">Vzít to</button></div></div>
+    <p id="load">Vytahuju letadlo z hangáru…</p>
+  </div>
+  <div id="tx">
+    <div class="ctl"><div id="throttle" role="slider" aria-label="Plyn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="fill"></div><div class="knob"></div></div><span>Plyn</span></div>
+    <div id="hint"></div>
+    <div class="ctl"><div id="stick" role="group" aria-label="Řízení" tabindex="0">
+      <svg viewBox="0 0 150 150" aria-hidden="true"><g fill="#8fa5b5"><path d="M75 8l11 14H64zM75 142l11-14H64zM8 75l14-11v22zM142 75l-14-11v22z"/></g></svg>
+      <div class="knob"></div></div><span>Řízení</span></div>
+  </div>
+  <div id="alarm" class="sheet-wrap" hidden><div class="sheet"><h2>Máme průšvih</h2><p></p>
+    <button id="alarmBtn">Jdu<br>hasit</button><button class="btn ghost" id="alarmNo">Počkají, letím dál</button></div></div>
+  <div id="flightEnd" class="sheet-wrap low" hidden><div class="sheet"><div class="stars"></div><h2></h2><p></p>
+    <button class="btn surprise" id="surprise" hidden>V hangáru něco visí</button><button class="btn" data-again>Letět znovu</button><button class="btn ghost" data-home>Zpět do věže</button></div></div>
+</section>
+
+<!-- 4. HASIČ PRŮŠVIHŮ -->
+<section id="fire" class="screen" hidden>
+  <div class="hud"><button class="back" data-home aria-label="Zpět do věže"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="calm"><span>Klid firmy</span><div><i></i></div></div><b id="clock">60</b></div>
+  <div id="floor"></div>
+  <div id="crew"></div>
+  <div id="chat" hidden><p><b>„Jen se ptám…“</b>Tak to bude na dlouho.</p></div>
+  <div id="fireIntro" class="sheet-wrap" hidden><div class="sheet"><h2>Udrž firmu v&nbsp;klidu 60&nbsp;sekund</h2>
+    <ul class="how">
+      <li><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="#d8392b" stroke-width="4"/><circle cx="24" cy="24" r="8" fill="#d8392b"/></svg><span><b>Klepni</b> na průšvih a je pryč.</span></li>
+      <li><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="#f0d3cd" stroke-width="7"/><path d="M24 7a17 17 0 1 1-17 17" fill="none" stroke="#d8392b" stroke-width="7"/></svg><span><b>Podrž</b> ten velký, než se dotočí.</span></li>
+      <li><svg viewBox="0 0 48 48"><path d="M6 14h22M22 6l9 8-9 8" fill="none" stroke="#d8392b" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><circle cx="36" cy="30" r="6" fill="#24435c"/><path d="M25 46q0-10 11-10t11 10z" fill="#24435c"/></svg><span><b>Přetáhni</b> na kolegu dole, když nestíháš.</span></li>
+      <li><svg viewBox="0 0 48 48"><path d="M6 8h36v24H22L12 42V32H6z" fill="#8fd0ee"/></svg><span><b>„Jen se ptám“</b> nech být.</span></li>
+    </ul><button class="btn">Jdu na to</button></div></div>
+  <div id="fireEnd" class="sheet-wrap" hidden><div class="sheet"><h2></h2><p></p><button class="btn" data-main></button><button class="btn ghost" data-home>Zpět do věže</button></div></div>
+</section>
+
+<div id="turn"><p>Otoč telefon na výšku. Věž je taky vysoká.</p></div>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
