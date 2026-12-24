@@ -157,7 +157,8 @@ function drawPicker() {
   const s = store.get();
   for (const b of document.querySelectorAll('#models button')) b.setAttribute('aria-checked', b.dataset.model === s.model);
   for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-checked', b.dataset.mode === s.mode);
-  $('#gliderText').textContent = s.bestGlider ? `Soutěž na čas. Rekord ${s.bestGlider}\u00a0b.` : 'Soutěž: leť 2\u00a0minuty a tref křížek.';
+  $('#gliderText').textContent = s.bestGlider ? `Rekord ${s.bestGlider}\u00a0b.` : '2\u00a0minuty a\u00a0křížek.';
+  $('#aceText').textContent = s.bestAce != null ? `Rekord ${s.bestAce}\u00a0b.` : 'Ustřihni jim stuhy.';
   $('#modeText').textContent = MODE_TEXT[s.mode];
 }
 function openPicker() { drawPicker(); $('#picker').hidden = false; }
