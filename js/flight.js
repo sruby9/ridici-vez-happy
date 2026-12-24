@@ -429,7 +429,8 @@ export function createFlight({ onCall, onFire }) {
     const l = Math.hypot(x, y);
     if (l > 1) { x /= l; y /= l; }
     input.x = Math.abs(x) < .12 ? 0 : x;
-    input.y = Math.abs(y) < .16 ? 0 : y;
+    // Jako na vysílačce: páka k sobě (dolů) = letadlo stoupá. Začátečník počítá s + = stoupat.
+    input.y = Math.abs(y) < .16 ? 0 : hard ? y : -y;
     stEl.querySelector('.knob').style.transform = `translate(${x * 42}px,${-y * 42}px)`;
     if (l > .3 && s.mode === 'air') s.usedStick = true;
   }
@@ -690,7 +691,7 @@ export function createFlight({ onCall, onFire }) {
     box.querySelector('.stars').innerHTML = [0, 1, 2].map((i) => star(i < stars)).join('');
     box.querySelector('h2').textContent = stars === 3 ? 'Učebnicové přistání' : soft ? 'Jako do peřin' : near ? 'Přesně, i když s dupnutím' : 'Letadlo je celé, to stačí';
     const where = off ? 'Dráha je kousek vedle, louka to nevadí.' : `Od křížku ${Math.round(dist)} m.`;
-    const tip = stars === 3 ? 'Firma mezitím přežila.' : !soft ? 'Těsně nad zemí zkus páku lehce nahoru.' : 'Křížek je uprostřed dráhy.';
+    const tip = stars === 3 ? 'Firma mezitím přežila.' : !soft ? 'Těsně nad zemí zkus páku lehce k\u00a0sobě.' : 'Křížek je uprostřed dráhy.';
     box.querySelector('p').textContent = `${where} ${tip}`;
     $('#surprise').hidden = store.get().board;   // dokud nástěnku neviděl
     const pr = progress(SKY, store.get().flights), rk = box.querySelector('.rank');
@@ -762,8 +763,8 @@ export function createFlight({ onCall, onFire }) {
       else if (glider && liftAt(s.x, s.z) > .5) t = 'Stoupák! Kroužit!';
     } else if (s.mode === 'air') {
       if (glider && s.climbTo) t = 'Naviják táhne…';
-      else if (input.thr < .15) t = s.y - GEAR < 4 ? 'Páka lehce nahoru = jemnější dosednutí' : 'Klesá na dráhu';
-      else if (!s.usedStick && s.air > (glider ? 5 : 2)) { c = 't-stick'; t = glider ? 'Zatoč do točícího se listí' : 'Tady zatáčíš a stoupáš'; }
+      else if (input.thr < .15) t = s.y - GEAR < 4 ? 'Páku lehce k\u00a0sobě = jemnější dosednutí' : 'Klesá na dráhu';
+      else if (!s.usedStick && s.air > (glider ? 5 : 2)) { c = 't-stick'; t = glider ? 'Zatoč do točícího se listí' : 'Tady zatáčíš. Páka k\u00a0sobě = nahoru'; }
       else if (glider && s.thDir) t = 'Stoupá samo. Ven? Zatoč';
       else if (s.air > 7) t = glider ? 'Přistát? Páčku dolů' : 'Přistát? Stáhni plyn dolů';
     }
