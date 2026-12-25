@@ -150,8 +150,8 @@ $('#surprise').addEventListener('click', openHangar);
 
 /* ---------- výběr letadla a režimu ---------- */
 const MODE_TEXT = {
-  easy: 'Letadlo se samo srovná a zatáčí tam, kam ukážeš. Páka k\u00a0sobě = nahoru.',
-  hard: 'Bez pomoci. Páka k\u00a0sobě = nahoru. Když letí k\u00a0tobě, zatáčení je obráceně.',
+  easy: 'Zatáčíš, jako bys seděl v\u00a0kabině. Pustíš páku a letadlo se srovná. K\u00a0sobě = nahoru.',
+  hard: 'Taky z\u00a0kabiny, ale bez pomoci: samo se nesrovná a pustí tě i\u00a0do přemetu.',
 };
 function drawPicker() {
   const s = store.get();

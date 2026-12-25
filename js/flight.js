@@ -451,7 +451,7 @@ export function createFlight({ onCall, onFire }) {
     $('#drop').hidden = true;
     $('#thrName').textContent = kind === 'glider' ? 'Naviják a brzdy' : 'Plyn';
     Object.assign(s, {
-      free: false, helped: 0, idle: 0, cdir: 0, back: false, glide: 0, call1: false, call2: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
+      free: false, helped: 0, loose: 9, idle: 0, cdir: 0, back: false, glide: 0, call1: false, call2: false, touchGo: false, thDir: 0, beep: 0, far: 0, toMe: 0,
       mode: 'ground', x: -20, y: GEAR, z: RUNWAY_Z, psi: 0, v: 0, vy: 0, turn: 0, pitch: 0,
       air: 0, climbTo: 0, appDir: 0, side: 0, touch: null, wait: 0, got: 0, usedStick: false,
       callLeft: 0, t: 0, warned: 0, bits: null,
@@ -561,7 +561,7 @@ export function createFlight({ onCall, onFire }) {
   $('#flightEnd [data-again]').addEventListener('click', () => reset());
 
   /* ---------- let: režim Začátečník ---------- */
-  // Kam má letadlo mířit? Páka doleva = na obrazovce doleva, ať letí odkudkoli.
+  // Kam má letadlo mířit samo? Páku má hráč: ta zatáčí z pohledu letadla (viz fly).
   function wantedHeading() {
     // V souboji a na Den dětí pomocník nepustí letadlo za bezpečnostní čáru.
     if (front() && s.y - GEAR > 1.5 && s.z + Math.sin(s.psi) * s.v * .75 > -12.5) return { a: Math.atan2(-14, (Math.cos(s.psi) < 0 ? -1 : 1) * 9), k: 1.35 };
@@ -576,17 +576,15 @@ export function createFlight({ onCall, onFire }) {
     if (front() && input.thr >= .15) {
       // Souboj: hráč volí vlevo/vpravo a výšku, na správnou vzdálenost navede pomocník.
       const th = Math.atan2(s.x, -s.z), rx = Math.sin(th), rz = -Math.cos(th);
-      if (input.x && !s.back) s.cdir = Math.sign(input.x);
-      if (!s.cdir) s.cdir = Math.sign(Math.cos(s.psi)) || 1;
+      if (input.x || !s.cdir) { s.cdir = Math.sign(rx * Math.sin(s.psi) - rz * Math.cos(s.psi)) || 1; s.back = false; }
+      if (kind === 'fighter') combat.aim(s);
+      if (s.loose < (kind === 'fighter' ? .5 : 1.5)) return null;   // pomocník převezme až chvíli po puštění páky
       if (Math.abs(th) > 1.02 && Math.sign(th) === s.cdir) { s.cdir = -s.cdir; s.back = true; }   // u kraje se otočí samo
       if (Math.abs(th) < .8) s.back = false;
       const q = kind === 'fighter' && combat.aim(s), R = clamp(q && s.idle < 2 ? Math.hypot(q.x, q.z) : 42, 24, 60), pull = clamp((R - dist) / 12, -1.1, 1.1);
       return { a: Math.atan2(rx * s.cdir + rz * pull, -rz * s.cdir + rx * pull), k: 1 };
     }
-    if (input.x) {
-      const d = Math.sign(input.x), pull = clamp((HOME_R - dist) / 26, -1.1, .9);
-      return { a: Math.atan2(rx * d + rz * pull, -rz * d + rx * pull), k: Math.abs(input.x) };
-    }
+    if (input.x) { s.thDir = 0; return null; }
     if (kind === 'glider' && !s.climbTo && input.thr >= .15) {   // ve stoupáku krouží samo
       const th = THERMALS.find(([a, b]) => Math.hypot(s.x - a, s.z - b) < TH_R - 1);
       if (th) {
@@ -623,7 +621,7 @@ export function createFlight({ onCall, onFire }) {
       if (Math.abs(err) > 2.3 && Math.abs(s.turn) > .15) err = Math.abs(err) * Math.sign(s.turn);
       const max = s.side === 9 ? Math.max(1.6, M.turn) : M.turn;
       turn = clamp(err * 1.9, -max, max) * w.k;
-    }
+    } else turn = input.x * M.turn;    // vpravo = pravé křídlo, ať letí kamkoli
     turn *= clamp(h / 2.5, .25, 1);
     s.turn += (turn - s.turn) * ease(4, dt);
     s.psi = wrap(s.psi + s.turn * dt);
@@ -882,7 +880,7 @@ export function createFlight({ onCall, onFire }) {
   function hints() {
     const tx = $('#tx');
     let c = '', t = '';
-    const glider = kind === 'glider';
+    const glider = kind === 'glider', toMe = -(s.x * Math.cos(s.psi) + s.z * Math.sin(s.psi)) / (Math.hypot(s.x, s.z) || 1);
     if (s.mode === 'ground' && !s.touch) {
       if (input.thr <= .25) { c = 't-up'; t = glider ? 'Páčku nahoru, naviják tě vytáhne' : hard ? 'Plyn nahoru a pak páku k\u00a0sobě' : 'Přidej plyn nahoru'; }
       else t = hard && !glider ? 'Páku k\u00a0sobě!' : 'Rozjíždí se…';
@@ -890,14 +888,14 @@ export function createFlight({ onCall, onFire }) {
     else if (s.mode === 'air' && kind === 'fighter' && s.air > 3 && input.thr >= .15) t = combat.st.over ? 'Stáhni plyn a přistaň' : combat.st.target ? (hard ? 'Proleť mu stuhou' : 'Zatoč za bílou stuhou') : 'Drž se ve vzduchu';
     else if (s.mode === 'air' && kind === 'candy' && s.air > 3 && input.thr >= .15) t = candy.st.left ? 'Nad dětmi klepni na Bonbony' : 'Rozdáno! Stáhni plyn a přistaň';
     else if (s.mode === 'air' && s.free) {
-      const toMe = -(s.x * Math.cos(s.psi) + s.z * Math.sin(s.psi)) / (Math.hypot(s.x, s.z) || 1);
       if (s.air < 5) t = glider ? 'Teď už řídíš ty' : 'Páka k\u00a0sobě = nahoru';
       else if (toMe > .6) t = 'Letí k\u00a0tobě: zatáčení je obráceně';
       else if (glider && liftAt(s.x, s.z) > .5) t = 'Stoupák! Kroužit!';
     } else if (s.mode === 'air') {
       if (glider && s.climbTo) t = 'Naviják táhne…';
       else if (input.thr < .15) t = s.y - GEAR < 4 ? 'Páku lehce k\u00a0sobě = jemnější dosednutí' : 'Klesá na dráhu';
-      else if (!s.usedStick && s.air > (glider ? 5 : 2)) { c = 't-stick'; t = glider ? 'Zatoč do točícího se listí' : 'Tady zatáčíš. Páka k\u00a0sobě = nahoru'; }
+      else if (!s.usedStick && s.air > (glider ? 5 : 2)) { c = 't-stick'; t = glider ? 'Zatoč do točícího se listí' : 'Zatáčej, jako bys seděl v\u00a0kabině'; }
+      else if (toMe > .6 && !s.thDir && s.side !== 9) t = 'Letí k\u00a0tobě: zatáčení je obráceně';
       else if (glider && s.thDir) t = 'Stoupá samo. Ven? Zatoč';
       else if (s.air > 7) t = glider ? 'Přistát? Páčku dolů' : 'Přistát? Stáhni plyn dolů';
     }
@@ -1004,6 +1002,7 @@ export function createFlight({ onCall, onFire }) {
 
   function step(dt) {
     s.t += dt;
+    s.loose = input.x ? 0 : s.loose + dt;
     s.idle = input.x || input.y ? 0 : s.idle + dt;   // kdo na páku nesahá, tomu pomocník nestříhá
     if (keys.has('KeyW')) setThrottle(input.thr + dt * 1.2);
     if (keys.has('KeyS')) setThrottle(input.thr - dt * 1.2);
