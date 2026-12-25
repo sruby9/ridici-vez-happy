@@ -703,10 +703,12 @@ export function createFlight({ onCall, onFire }) {
     s.free = true;
     q.setFromEuler(new T.Euler(0, -s.psi, kind === 'glider' ? 0 : .14, 'YZX'));
   }
-  const expo = (v) => v * Math.abs(v) ** .5;
+  // Expo jako na vysílačce: kolem středu jemně, krajní výchylka zůstává plná. Větší EXPO = jemnější střed.
+  const EXPO = .65;
+  const expo = (v, dead) => { const a = Math.max(0, Math.abs(v) - dead) / (1 - dead); return Math.sign(v) * ((1 - EXPO) * a + EXPO * a ** 3); };
   function flyFree(dt) {
     s.air += dt;
-    const h = s.y - GEAR, glider = kind === 'glider', pull = expo(-input.y);
+    const h = s.y - GEAR, glider = kind === 'glider', pull = expo(-input.y, .16);
     D.set(1, 0, 0).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(0, 0, 1).applyQuaternion(q);
     const brake = glider ? 1 + (1 - input.thr) * 3.5 : 1;
     s.v = Math.max(3, s.v + (M.T * input.thr - M.c * brake * s.v * s.v - G * D.y) * dt);
@@ -718,7 +720,7 @@ export function createFlight({ onCall, onFire }) {
     A.crossVectors(D, A).divideScalar(s.v);
     const w = Math.min(A.length(), 3.4);
     if (w > 1e-5) q.premultiply(dq.setFromAxisAngle(A.normalize(), w * dt));
-    let roll = expo(input.x) * M.roll * Math.max(.35, grip);
+    let roll = expo(input.x, .12) * M.roll * Math.max(.35, grip);
     if (!input.x && U.y > 0) roll += R.y * M.calm * 1.6;       // vzepětí křídla, akrobat ho nemá
     q.multiply(dq.setFromAxisAngle(X, roll * dt)).normalize();
 
