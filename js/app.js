@@ -49,7 +49,7 @@ function setColor(color) {
   store.set({ color });
   const red = color === 'red';
   $('#home').classList.toggle('red', red);
-  $('#state').textContent = red ? 'Máme průšvih' : 'Všechno je OK';
+  $('#state').textContent = red ? 'Máme průšvih' : store.get().quiet ? 'Firma má volno' : 'Všechno je OK';
   $('#bigLabel').innerHTML = red ? 'Jdu<br>hasit' : 'Jdu<br>létat';
 }
 
@@ -126,7 +126,7 @@ $('#check').addEventListener('click', () => {
     sound.play('tick');
   }, i * 320));
   setTimeout(() => {
-    const red = Math.random() < .4;
+    const red = !store.get().quiet && Math.random() < .4;   // když má firma volno, nic nehoří
     setColor(red ? 'red' : 'green');
     v.classList.toggle('bad', red);
     v.querySelector('strong').textContent = red ? 'Máme průšvih' : 'Všechno je OK';
@@ -157,6 +157,7 @@ function drawPicker() {
   const s = store.get();
   for (const b of document.querySelectorAll('#models button')) b.setAttribute('aria-checked', b.dataset.model === s.model);
   for (const b of document.querySelectorAll('#modes button')) b.setAttribute('aria-checked', b.dataset.mode === s.mode);
+  for (const b of document.querySelectorAll('#firm button')) b.setAttribute('aria-checked', !!b.dataset.quiet === !!s.quiet);
   $('#gliderText').textContent = s.bestGlider ? `Rekord ${s.bestGlider}\u00a0b.` : '2\u00a0minuty a\u00a0křížek.';
   $('#aceText').textContent = s.bestAce != null ? `Rekord ${s.bestAce}\u00a0b.` : 'Ustřihni jim stuhy.';
   $('#candyText').textContent = s.bestCandy ? `Rekord ${s.bestCandy}\u00a0bonbonů z\u00a060.` : 'Vysyp dětem bonbony z\u00a0letadla.';
@@ -165,6 +166,13 @@ function drawPicker() {
 function openPicker() { drawPicker(); $('#picker').hidden = false; }
 for (const b of document.querySelectorAll('#models button, #modes button')) b.addEventListener('click', () => {
   store.set(b.dataset.model ? { model: b.dataset.model } : { mode: b.dataset.mode });
+  sound.play('tick');
+  drawPicker();
+});
+for (const b of document.querySelectorAll('#firm button')) b.addEventListener('click', () => {
+  const quiet = !!b.dataset.quiet;
+  store.set({ quiet });
+  if (quiet) { store.set({ refused: 0 }); setColor('green'); }   // staré průšvihy počkají, letí se
   sound.play('tick');
   drawPicker();
 });

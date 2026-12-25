@@ -860,7 +860,7 @@ export function createFlight({ onCall, onFire }) {
   }
 
   function phone(dt) {
-    if (kind === 'candy') return;       // na Den dětí se nevolá
+    if (kind === 'candy' || store.get().quiet) return;   // na Den dětí a když má firma volno se nevolá
     if (s.mode !== 'air' || !store.get().flights) return;   // první let nikdo neruší
     if (s.callLeft > 0) {
       if (Math.ceil(s.callLeft / 1.6) !== Math.ceil((s.callLeft - dt) / 1.6)) sound.play('ring');

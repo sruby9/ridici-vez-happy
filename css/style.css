@@ -122,9 +122,9 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 #models svg{width:92px;height:40px;flex:none}#models b{display:block;font:800 22px/1.05 BC}
 #models .wide{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;text-align:left;padding-block:5px}
 #models [aria-checked=true]{background:#bfe7f7;box-shadow:inset 0 0 0 4px var(--ink)}
-#modes{display:flex;gap:6px;background:#efe6d0;border-radius:14px;padding:5px;margin:12px 0 8px}
-#modes button{flex:1;min-height:44px;border-radius:10px;font:700 21px BC}#modes [aria-checked=true]{background:var(--ink);color:#fff}
-.sheet #modeText{font-size:15.500px;line-height:1.25;min-height:58px;margin-bottom:8px}
+.seg{display:flex;gap:6px;background:#efe6d0;border-radius:14px;padding:5px;margin:12px 0 8px}
+.seg button{flex:1;min-height:44px;border-radius:10px;font:700 21px BC}.seg [aria-checked=true]{background:var(--ink);color:#fff}
+.sheet #modeText{font-size:15.500px;line-height:1.25;min-height:39px;margin-bottom:0}#firm{margin:8px 0 12px}
 
 /* létání */
 #setup{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fffaf0;border-radius:14px;padding:0 18px;min-height:46px;font:700 19px BC;white-space:nowrap;box-shadow:0 4px 0 #0b223344}
@@ -204,6 +204,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 
 #turn{display:none;position:absolute;inset:0;z-index:99;background:var(--yel);place-items:center;text-align:center;font:800 30px BC;padding:30px}
 @media(orientation:landscape) and (max-height:480px){#app{max-width:none}#turn{display:grid}}
+@media(max-height:680px){#picker .sheet{padding-top:10px}#picker h2{font-size:27px;margin-bottom:6px}#picker .btn{min-height:46px}#models button{padding-block:5px}#modes{margin-top:8px}}
 @media(max-height:620px){.pilot{width:58px}.plate{border-width:8px}#throttle{height:124px}#stick{width:124px;height:124px}#stick .knob{left:32px;top:32px}
   .how{gap:5px}.sheet h2{font-size:29px}#auditList li{min-height:36px}#auditList{min-height:324px}#models button{padding-block:6px}}
 @media(prefers-reduced-motion:reduce){.rain,.snow,.sock,#giftBtn,.red .bolt{animation:none!important}}
