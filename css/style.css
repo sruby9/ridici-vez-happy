@@ -19,7 +19,7 @@ body{position:fixed;inset:0;font:500 17px/1.35 B,system-ui,sans-serif;color:var(
 h1,h2,p,ul,dl,dd{margin:0;padding:0}
 h1,h2{font-family:BC,sans-serif;font-weight:800;line-height:1.02;text-wrap:balance}
 button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
-button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-offset:3px}
+button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .btn{display:block;width:100%;min-height:54px;padding:10px 20px;border-radius:14px;background:var(--green);color:#fff;
   font:800 24px/1.1 BC,sans-serif;box-shadow:0 5px 0 #11702f}
 .btn:active{transform:translateY(4px);box-shadow:0 1px 0 #11702f}
@@ -99,6 +99,8 @@ button:focus-visible,[tabindex]:focus-visible{outline:4px solid #fff;outline-off
 
 .snd{position:absolute;z-index:4;left:12px;top:calc(12px + var(--st));width:46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center}
 .snd svg{width:27px}.snd .x,.snd.off .w{display:none}.snd.off .x{display:block}.snd.off{background:#5e6b75}
+.hub{position:absolute;z-index:4;left:12px;top:calc(66px + var(--st));width:46px;height:46px;border-radius:12px;background:var(--ink);color:#fff;display:grid;place-items:center}
+.hub svg{width:27px}
 #view .snd{top:calc(64px + var(--st))}
 #choose{position:absolute;right:16px;bottom:calc(20px + var(--sb));width:158px}
 
